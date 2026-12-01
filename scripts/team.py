@@ -70,7 +70,9 @@ Where the state of every managed issue is kept, and what one entry looks like.
 ## How a spec moves
 
 Anything this project adds to: brainstorm, spec comment, review, approval, handover to
-the director, race.
+the director, race. By default the brainstormer approves a follow-up itself when every
+answer already comes from the project description, the circuit or a spec you approved;
+narrow that here, or withdraw it.
 
 ## Merging
 

@@ -5,8 +5,8 @@ than that can run several sessions at once, each with one role:
 
 | Session | Started with | Does | Never does |
 |---|---|---|---|
-| **director** (one) | `/pitcall:director` | orders the work, hands approved specs to racers, calls turns on shared resources, tracks the usage budget, writes the handover | brainstorm, write a spec, write code, race |
-| **brainstormer** (one) | `/pitcall:brainstormer` | writes complete specs with you, reviews each one, hands an approved spec to the director | race, assign work to racers |
+| **director** (one) | `/pitcall:director` | finishes every approved spec: orders the work, hands approved specs to racers, plans what races in parallel, calls turns on shared resources, tracks the usage budget, writes the handover | brainstorm, write or split a spec, write code, race |
+| **brainstormer** (one) | `/pitcall:brainstormer` | advances the project with you: writes complete specs, reviews each one, splits an issue too large for one spec into sub-issues, approves a follow-up under delegation, hands an approved spec to the director | race, assign work to racers, plan the parallel work |
 | **racer N** | `/pitcall:racer N` | races one approved spec at a time with `pitcall:race`, exactly as the director instructs | pick work, brainstorm, change a spec |
 
 A racer is a session. A *driver* is a subagent a race starts to implement one task, so a
@@ -18,19 +18,30 @@ run its command: the sessions message each other by those names.
 ## How work moves
 
 1. The director chooses which issue is brainstormed next.
-2. The brainstormer writes the spec with you as a comment on the issue, runs
-   `/pitcall:spec-review` on it, and asks for your approval.
+2. The brainstormer first asks whether the issue is too large for one spec. If it is, it
+   splits it into sub-issues, and each one is brainstormed with you on its own. Otherwise
+   it writes the spec with you as a comment on the issue, runs
+   `/pitcall:spec-review` on it, and asks for your approval. A follow-up whose every
+   answer already comes from the project description, the circuit or a spec you approved
+   it approves itself, marked `approved by the brainstormer (delegated)`.
 3. The brainstormer claims the issue, makes its worktree, and hands the director the
    issue, the spec link and version, the worktree and branch, and what the racer must know.
-4. The director gives it to a free racer. The racer races it and lands it.
+4. The director gives it to a free racer, at the same time as every other approved spec
+   that touches separate files and depends on nothing unlanded. It takes each spec as
+   handed over and never splits or changes one. Each racer races its issue and lands it.
 5. The racer reports the pull request and every follow-up issue to the director. The
    director tells you the racer is ready to be cleared.
 6. You run `/clear` in that racer and then `/pitcall:racer N` again. One session cannot
    clear another, and a racer cannot clear itself.
 
 A racer's question about the spec goes to the director, who passes it to the brainstormer.
-The spec is the only thing you approve; everything after it runs without asking you,
-except what your `RULES.md` reserves for you.
+You approve every spec except a delegated follow-up, and each of those is named to you in
+the next briefing. Everything after the spec runs without asking you, except what your
+`RULES.md` reserves for you. Your `RULES.md` can narrow the delegation or withdraw it.
+
+When the work drifts (off track, sidetracked, or no longer serving the project's vision or
+goal), the brainstormer brainstorms it with you before anything else is specified in that
+direction. The director reports drift it sees and does not correct course itself.
 
 The team works from the project's **circuit** when it has one ([`circuit.md`](circuit.md)):
 the brainstormer reads it before each spec and writes the spec's rulings into it, spec
