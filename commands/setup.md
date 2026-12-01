@@ -180,6 +180,23 @@ Check whether this machine has a garage config:
 
 ---
 
+# Step 10 — Offer a team folder
+
+A project worked by a team of sessions (`${CLAUDE_PLUGIN_ROOT}/docs/team.md`) keeps its
+rules and handovers in a folder outside the repository, recorded per machine. Check whether
+this repository already has one: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/team.py where`.
+
+- Exit 0 → it has one. Report the folder and change nothing.
+- Exit 3 or 4 → ask, once, whether this project will be worked by a team. On a no, say
+  nothing more about it. On a yes, ask which folder to use — it must be outside the
+  checkout, and you do not choose it — then run
+  `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/team.py set <folder>` and relay what it printed.
+
+This step writes nothing into `.pitcall/config.json`: the folder's path differs per
+machine, so it is not a key of the project's config.
+
+---
+
 # Output
 
 Report, in this order:
@@ -195,6 +212,9 @@ Report, in this order:
    that was removed and the new one that replaced it.
 6. If Step 9 found a garage config: that you offered `garage join`, and what it printed or
    wrote — or that the offer was declined. Without a garage config, nothing.
+
+7. If Step 10 set a team folder: the folder, and that its `RULES.md` is a starter file to
+   fill in. If one already existed, name it. If the offer was declined, nothing.
 
 If Step 1 stopped the command, report only that: which config exists, and that `--force`
 would migrate or overwrite it (per Step 1's distinction).

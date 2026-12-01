@@ -1,0 +1,93 @@
+# The team
+
+One session can take a spec to a landed pull request on its own. A project with more work
+than that can run several sessions at once, each with one role:
+
+| Session | Started with | Does | Never does |
+|---|---|---|---|
+| **director** (one) | `/pitcall:director` | orders the work, hands approved specs to racers, calls turns on shared resources, tracks the usage budget, writes the handover | brainstorm, write a spec, write code, race |
+| **brainstormer** (one) | `/pitcall:brainstormer` | writes complete specs with you, reviews each one, hands an approved spec to the director | race, assign work to racers |
+| **racer N** | `/pitcall:racer N` | races one approved spec at a time with `pitcall:race`, exactly as the director instructs | pick work, brainstorm, change a spec |
+
+A racer is a session. A *driver* is a subagent a race starts to implement one task, so a
+racer starts drivers and is not one.
+
+Name each session after its role (`director`, `brainstormer`, `racer 1`, …) before you
+run its command: the sessions message each other by those names.
+
+## How work moves
+
+1. The director chooses which issue is brainstormed next.
+2. The brainstormer writes the spec with you as a comment on the issue, runs
+   `/pitcall:spec-review` on it, and asks for your approval.
+3. The brainstormer claims the issue, makes its worktree, and hands the director the
+   issue, the spec link and version, the worktree and branch, and what the racer must know.
+4. The director gives it to a free racer. The racer races it and lands it.
+5. The racer reports the pull request and every follow-up issue to the director. The
+   director tells you the racer is ready to be cleared.
+6. You run `/clear` in that racer and then `/pitcall:racer N` again. One session cannot
+   clear another, and a racer cannot clear itself.
+
+A racer's question about the spec goes to the director, who passes it to the brainstormer.
+The spec is the only thing you approve; everything after it runs without asking you,
+except what your `RULES.md` reserves for you.
+
+## The usage budget
+
+You read the usage meter and tell the director the number.
+
+- **Below 90%** racers race in parallel.
+- **At 90%** the director pauses every racer at a safe point, then races one at a time,
+  the one closest to a landed pull request first. No race is left half-done when the
+  meter reaches 100%.
+- **At 99–100%** the director and the brainstormer write their handovers.
+
+Your `RULES.md` can set other numbers.
+
+## The team folder
+
+What the sessions share between one session and the next is kept in one folder per
+project:
+
+| File | Written by | Holds |
+|---|---|---|
+| `RULES.md` | you | this project's own rules: the board, what only one racer may use at a time, what is reserved for you, the rules a racer must carry |
+| `HANDOVER-director.md` | the director | the state of the default branch, one line per racer, the order of work, approved specs waiting |
+| `HANDOVER-brainstormer.md` | the brainstormer | how you want to be worked with, what was approved, where each unfinished spec stands |
+
+A racer writes no handover. It resumes from its race ledger and its worktree.
+
+**The folder is outside the repository.** A git-ignored folder inside the checkout exists
+only in the checkout that made it, and racers work in linked worktrees, where it would be
+missing. `team.py set` refuses a folder inside the checkout for that reason.
+
+**The path is recorded per machine**, in `~/.config/pitcall/team.json`, keyed by the
+repository's `owner/name`. It is not a key of `.pitcall/config.json`, which is committed
+and shared by every machine. On a second machine the folder starts empty unless you copy
+or sync it yourself; pitcall does not.
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/team.py set <folder>     # record it, write a starter RULES.md
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/team.py where            # which folder, and what is in it
+```
+
+`set` never overwrites a `RULES.md` that is already there. `/pitcall:setup` offers to run
+it, and a role command that finds no folder asks you for one.
+
+## What a fresh session does
+
+Each role command runs `team.py where` and reads the folder without being told:
+
+| It finds | It does |
+|---|---|
+| the folder and its handover | reads `RULES.md` and the handover, checks them against the live state, and resumes |
+| the folder, no handover | reads `RULES.md` and starts as the first session of its role |
+| no folder recorded (exit 3), or a recorded folder that is not there (exit 4) | asks you which folder to use; a racer stops and tells you instead |
+
+A command's argument can name another folder for one session.
+
+## Where the rules live
+
+The commands carry what is true of the role in any project. `RULES.md` carries what is
+true of your project. Where the two disagree, `RULES.md` wins, and every role command
+says so.
