@@ -80,6 +80,9 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py check    # exit 1 and one line 
 Each exits 3 and writes nothing in a project whose config does not set `circuit_dir`. That
 is how every step above is skipped in a project without a circuit: nothing happens.
 
-To start one: set `"circuit_dir": "docs/circuit/"` in `.pitcall/config.json`, run `init`,
-fill in the index, and commit both. Add `circuit.py check` to the project's own CI if you
+To start one, run `/pitcall:circuit`: it sets `circuit_dir`, runs `init`, and fills the
+index and the first sectors from what the project already records, citing each ruling and
+asking you what it cannot source. By hand, the same thing is: set
+`"circuit_dir": "docs/circuit/"` in `.pitcall/config.json`, run `init`, fill in the index,
+and commit both. Add `circuit.py check` to the project's own CI if you
 want the caps and the index enforced on every pull request.

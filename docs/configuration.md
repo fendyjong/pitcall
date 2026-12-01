@@ -140,7 +140,7 @@ branch on it.
 - `circuit_dir` — an existing folder holding a `circuit.md` is the evidence; propose
   it. Otherwise this is a decision the project makes, not a fact to discover: leave it
   unset and say that `docs/circuit/` is this tool's convention for a project that
-  wants one, and that `circuit.py init` writes the starter files once the key is set.
+  wants one, and that `/pitcall:circuit` sets the key and starts one.
 - `runner` — propose it only when the project's CI already runs on self-hosted runners (a
   `runs-on` naming `self-hosted` under `.github/workflows/`). `setup`: the system packages those
   jobs install for themselves today — an `apt-get install` step repeated in every self-hosted job
