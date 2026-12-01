@@ -163,6 +163,11 @@ will use it:**
 
 ## Not a key of this plugin
 
+The **team folder** — where a team of sessions keeps a project's rules and handovers — is
+not a key here, on purpose. Its path differs per machine, and this file is committed. It is
+recorded in the machine file `~/.config/pitcall/team.json` by `scripts/team.py set`; see
+[`team.md`](team.md).
+
 `premerge_script` is not documented above because it does not exist here: except
 for this paragraph naming it, it appears nowhere in this repository — not in code,
 not in `pitcall.config.example.json`. It was invented against a surface that had

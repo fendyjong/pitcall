@@ -257,6 +257,25 @@ The backticked fragment is what makes the comparison mechanical rather than a ju
 `Expected today:` line without one reads as *no failure was ever observed* — which is a refusal, not
 a detail.
 
+## The team
+
+A project with more work than one session can carry runs several, each with one role: a
+**director** orders the work and hands approved specs out, a **brainstormer** writes those specs
+with you, and **racers** each take one spec to a landed pull request.
+
+```
+/pitcall:director
+/pitcall:brainstormer
+/pitcall:racer 1
+```
+
+Each command reads the project's team folder — its `RULES.md` and the last session's handover —
+and resumes from it. The folder is per project and lives outside the repository;
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/team.py set <folder>` records where it is on this machine.
+
+[`docs/team.md`](docs/team.md) covers how work moves between the three, the usage-budget rules,
+the folder's files, and why a racer has to be cleared by hand after each race.
+
 ## The garage
 
 On a personal GitHub account a self-hosted runner belongs to one repo, so runners divided across

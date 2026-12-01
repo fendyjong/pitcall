@@ -37,6 +37,7 @@ The race borrows a few F1 words. Each means one thing here:
 | qualifying | judging a plan before a race runs it (`scripts/qualifying`) |
 | lap | a set of tasks that run in parallel, each in its own worktree |
 | driver | the subagent implementing one task |
+| racer | a session that runs this skill for a team's director (`/pitcall:racer`); it starts drivers, it is not one |
 | grid | push the branch and open the PR (`race grid`) |
 | pit lane | the machine-wide validation run (`pit.py lane`) |
 | pit pass | the pit lane's evidence that one commit passed |
