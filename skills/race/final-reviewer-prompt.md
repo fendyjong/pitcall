@@ -95,6 +95,19 @@ Subagent (general-purpose):
     and then nothing reads as blocked. Blocked is not claimed: a blocked
     issue may carry a claim label as well, and then it is claimed too.
 
+    ## The Circuit
+
+    [CIRCUIT_DIR] holds the project's circuit — `circuit.md` and
+    `sectors/<name>.md`, what is true of the project now — or is `none`
+    when the project has none, and then this section asks nothing of you.
+
+    Read `circuit.md` and every sector the branch's changes touch. A
+    statement there that this branch made false, and did not correct in
+    the same branch, is a finding: **introduced** and Important, because
+    the next spec will be written against it. Quote the statement and the
+    change that falsifies it. A statement that was already false at
+    [MERGE_BASE] is pre-existing and is routed like any other finding.
+
     ## Where Each Finding Came From
 
     Tag every finding with its origin, measured against the branch's
@@ -312,6 +325,8 @@ Subagent (general-purpose):
   `status_labels.in_review`, whichever are set, or `none`
 - `[BLOCKED_LABEL]` — the project config's `status_labels.blocked`, or `none`
 - `[SPEC_ISSUE]` — the number of the issue this run implements
+- `[CIRCUIT_DIR]` — what `${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where` printed, or
+  `none` when it exited 3
 
 **Reviewer returns:** one line naming `[REPORT_FILE]` and the verdict. The
 report itself — the verdict header, Strengths, Issues, Prior Findings,

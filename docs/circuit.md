@@ -1,0 +1,85 @@
+# The circuit
+
+An issue records one decision: what was ruled, when, and why. That is a log, and a log is
+scattered and sometimes superseded. Nothing in it says what is true of the project *now*,
+so a spec written three issues later can contradict a ruling nobody remembered, and every
+session rebuilds the same picture from surveys and old threads.
+
+The circuit is the other half: the project as it stands, written down once and kept true.
+
+| | Issues and specs | The circuit |
+|---|---|---|
+| Records | each decision, and why | what is true now |
+| Shape | a log | one current description |
+| Changes | a new comment | the old line is replaced |
+
+## What it is
+
+A folder in the project's repository, named by the config key `circuit_dir`
+(`docs/circuit/` by convention):
+
+```
+circuit.md           the index, read in full
+sectors/<name>.md    one area each, read only when the work touches that area
+```
+
+`circuit.md` holds what the project is, its vocabulary, the rulings that hold across every
+area, how it is built in a few lines, and a table of the sectors. A sector holds one area's
+rulings and how that area is built.
+
+It is tracked on purpose. It changes in the same pull request that changes the truth, the
+change is reviewed in that diff, and every linked worktree reads its own branch's copy.
+
+## What belongs in it
+
+- **Current truth only.** A statement that stopped being true is replaced. The new one is
+  never appended beside it; the history is in the issue.
+- **Only what the code cannot say:** what things are called, what was ruled, why the parts
+  are arranged as they are. Not a copy of the schema or the API.
+- **One line per ruling, ending with its issue.** The reason lives in the issue.
+- **No status.** Where the work stands is read from the tracker, never written here: a
+  status section edited by several branches at once conflicts on every pull request.
+
+## Who reads it, and when
+
+It is split so that its cost does not grow with the project.
+
+| Reader | Reads | When |
+|---|---|---|
+| the session writing a spec | the index once; then the sectors the issue touches | per spec |
+| `/pitcall:spec-review` | the index and the sectors the spec's work touches | once per review |
+| the race's final review | the index and the sectors the branch's changes touch | once per review |
+| a driver implementing one task | nothing | the spec and the plan carry what it needs |
+
+## Who updates it
+
+- **When a spec is approved,** the session that wrote it puts the spec's rulings into the
+  circuit on the issue's branch, so they land with the work and not before it.
+- **During the race,** where what gets built differs from what a sector says about how the
+  project is built, the sector is corrected in the same branch.
+
+## What keeps it true
+
+- **Spec review** (`/pitcall:spec-review`, Phase 2) holds the spec against the circuit. A
+  spec that contradicts it is never fixed mechanically: either the spec is wrong or a
+  ruling is changing, and only a person can say which.
+- **The final review** of a race treats a circuit statement the branch made false, and did
+  not correct, as an introduced must-fix finding.
+- **`circuit.py check`** keeps it readable: the index lists every sector, every listed
+  sector exists, and no file is over its cap (200 lines for the index, 400 for a sector).
+  A file at its cap is split or pruned.
+
+## Commands
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where    # the folder
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py init     # starter index and sectors folder; never overwrites
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py check    # exit 1 and one line per problem
+```
+
+Each exits 3 and writes nothing in a project whose config does not set `circuit_dir`. That
+is how every step above is skipped in a project without a circuit: nothing happens.
+
+To start one: set `"circuit_dir": "docs/circuit/"` in `.pitcall/config.json`, run `init`,
+fill in the index, and commit both. Add `circuit.py check` to the project's own CI if you
+want the caps and the index enforced on every pull request.

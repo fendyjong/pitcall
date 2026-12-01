@@ -59,12 +59,17 @@ one name cannot be told apart by the director.
 4. **The race's gates stand.** Never edit the ledger to pass a check, never finish by
    hand around `race check` or `race finish`, and never start a lap after the sweep: a
    ruling that arrives late folds into the sweep or becomes a follow-up issue.
-5. **Land on green yourself** when the race's own conditions are met, unless `RULES.md`
+5. **Keep the circuit true.** If `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where`
+   prints a folder, the brainstormer has already committed the spec's rulings on your
+   branch. Where what you build differs from what a sector says about how the project
+   is built, correct the sector in the same branch. Run `circuit.py check` before the
+   final review; the review treats a statement your branch made false as must-fix.
+6. **Land on green yourself** when the race's own conditions are met, unless `RULES.md`
    reserves that for someone else.
-6. **Every follow-up becomes an issue**, linked from yours:
+7. **Every follow-up becomes an issue**, linked from yours:
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/file.py`. Send the director each number as it
    is filed.
-7. **Pause when told.** Stop at a safe point — finish the current task, commit, push
+8. **Pause when told.** Stop at a safe point — finish the current task, commit, push
    nothing, start no subagent — and report one line: where the race stands and what is
    left before it lands. From 90% usage only one racer races at a time, so stay paused
    until the director names you.

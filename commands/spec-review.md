@@ -146,6 +146,14 @@ not what catches these.
    it. Name a concrete input where the answers differ. Failing to find one is a finding, not a
    clean result.
 
+5. **Hold the spec against the circuit.** Read `circuit_dir` from the project's
+   `.pitcall/config.json`. Unset or `null` → the project has no circuit; say so under
+   `## Checked` and move on. Set → read `<circuit_dir>/circuit.md` in full, then every
+   sector under `<circuit_dir>/sectors/` that the spec's work touches, whether or not the
+   spec names it. For each statement there that the spec contradicts, quote both sides.
+   A spec written without the circuit open reads perfectly: the ruling it breaks is in
+   another file, made three issues ago.
+
 Findings here sort into the same two buckets as Phase 1. There is no third:
 
 - A **measurement that contradicts the spec** is MECHANICAL — the tree is the authority. Correct the
@@ -153,6 +161,11 @@ Findings here sort into the same two buckets as Phase 1. There is no third:
 - A **mechanism no caller can satisfy**, or a **lookup that turns out to be two questions**, is a
   DECISION. The fix is a design choice nobody has made yet, and writing a plausible one here ratifies
   an impossible mechanism as though someone had chosen it.
+- A **spec that contradicts the circuit** is a DECISION, always. Either the spec is wrong
+  or a ruling is being changed, and the document cannot say which. If your human partner
+  says the ruling changes, the spec says so in its own words and names the circuit line
+  it replaces, so the race updates that line. A sector the spec's work touches and does
+  not name is MECHANICAL: name it where the spec lists what it rests on.
 
 Why a reading pass cannot substitute for this. Each of the following shipped in a reviewed spec:
 
@@ -167,7 +180,7 @@ Why a reading pass cannot substitute for this. Each of the following shipped in 
 
 **Every one of them reads perfectly, because every one is internally consistent and externally
 false.** There is nothing in the document to notice. Three were caught by a later review and two by
-whoever tried to build the thing and could not — none by reading the spec. The four checks
+whoever tried to build the thing and could not — none by reading the spec. The checks
 above are earlier and cheaper than either.
 
 ---

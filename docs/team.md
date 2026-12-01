@@ -32,6 +32,11 @@ A racer's question about the spec goes to the director, who passes it to the bra
 The spec is the only thing you approve; everything after it runs without asking you,
 except what your `RULES.md` reserves for you.
 
+The team works from the project's **circuit** when it has one ([`circuit.md`](circuit.md)):
+the brainstormer reads it before each spec and writes the spec's rulings into it, spec
+review checks the spec against it, and the race's final review checks the branch kept it
+true.
+
 ## The usage budget
 
 You read the usage meter and tell the director the number.
