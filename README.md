@@ -7,9 +7,60 @@ verification-before-completion — as reusable Claude Code skills.
 
 ## Install
 
-Add this repository as a plugin source in Claude Code and enable it, or clone it and
-point Claude Code's plugin loader at the checkout. See the skills under `skills/` and
-the commands under `commands/` for what each piece does once installed.
+pitcall is not in Claude Code's built-in plugin directory, so it does not show up under
+`/plugin` → Discover until you add its marketplace. This repository is that marketplace: it
+is named `pitcall` and holds one plugin, also named `pitcall`.
+
+In Claude Code:
+
+```
+/plugin marketplace add fendyjong/pitcall
+/plugin install pitcall@pitcall
+```
+
+Or from a shell:
+
+```
+claude plugin marketplace add fendyjong/pitcall
+claude plugin install pitcall@pitcall
+```
+
+On Claude Code 2.1.275 or later, one line does both:
+`claude plugin install pitcall --marketplace fendyjong/pitcall`.
+
+Restart Claude Code, or run `/reload-plugins`, to load it. The install is per user by default;
+add `--scope project` to the install line to record it in the repository's `.claude/settings.json`
+for everyone who works there.
+
+**What you get:** the skills `pitcall:brainstorming` and `pitcall:race`, the commands
+`/pitcall:setup` and `/pitcall:spec-review`, and the scripts under `scripts/`. The scripts need
+`python3`, `git` and a signed-in [`gh`](https://cli.github.com); they use nothing outside the
+standard library.
+
+**Next:** run `/pitcall:setup` in each project you want pitcall to drive. It writes that
+project's config; see "Project configuration", below.
+
+**Update:**
+
+```
+claude plugin marketplace update pitcall
+claude plugin update pitcall@pitcall
+```
+
+then restart Claude Code. Read the upgrade notes below before crossing a minor version. If you
+run the garage, run `garage.py start` again after an update.
+
+**Uninstall:** `claude plugin uninstall pitcall@pitcall`, then
+`claude plugin marketplace remove pitcall`.
+
+**From a clone,** to try a change without installing it:
+
+```
+git clone https://github.com/fendyjong/pitcall
+claude --plugin-dir ./pitcall
+```
+
+That loads the checkout for one session only.
 
 ### Upgrading to 0.17.0
 
