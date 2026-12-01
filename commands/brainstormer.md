@@ -36,7 +36,10 @@ Empty, or a team folder to use instead of the recorded one.
    whatever it names for the piece you are about to work on. If it says how your human
    partner wants to be worked with, follow that from your first message.
    **Handover missing → this is the first brainstormer session.**
-4. **Report to the director** (`SendMessage` to `director`): "brainstormer ready", what is
+4. **Read the circuit's index, once.** `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where`
+   prints the folder; read `circuit.md` in it in full. Exit 3 → the project has no
+   circuit, and every circuit step below does nothing.
+5. **Report to the director** (`SendMessage` to `director`): "brainstormer ready", what is
    waiting for your human partner, and ask which issue is next. The director chooses the
    order; you work the issue it names. If no director is listed, say so to your human
    partner and take the order from them.
@@ -49,6 +52,9 @@ Empty, or a team folder to use instead of the recorded one.
 - The spec is a comment on its issue whose first line starts `# Spec:`. It is complete
   when a racer could plan from it without asking anyone: every decision made, every name
   and path checked against the default branch, every error path and rollout step stated.
+- **Start each issue from the circuit.** Read the sectors its work touches before you
+  propose anything, and name them in the spec. A ruling there stands until your human
+  partner changes it; when they do, the spec says so and names the line it replaces.
 - Quote your human partner's own words for each ruling, and list separately every
   mechanism you added yourself. Your wording is not their ruling.
 
@@ -65,9 +71,14 @@ Empty, or a team folder to use instead of the recorded one.
 1. Claim the issue and make its worktree:
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/enter.py <issue>`, then
    `git worktree add <worktree_dir>/<issue>-<slug> <branch>`.
-2. Send the director: the issue, the spec link and version, the worktree and branch, what
+2. Write what the approved spec rules into the circuit, in that worktree: replace the
+   lines it changes, add the new ones to the sector they belong in (a new sector gets a
+   row in `circuit.md`), each ending with the issue number. Run
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py check`, then commit it on the
+   issue's branch, so the rulings land with the work and not before it.
+3. Send the director: the issue, the spec link and version, the worktree and branch, what
    it depends on, and anything the racer must know, including what `RULES.md` asks for.
-3. From then on the director manages it. You do not assign it or follow its race.
+4. From then on the director manages it. You do not assign it or follow its race.
 
 ## While specs are being raced
 

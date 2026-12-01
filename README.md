@@ -276,6 +276,24 @@ and resumes from it. The folder is per project and lives outside the repository;
 [`docs/team.md`](docs/team.md) covers how work moves between the three, the usage-budget rules,
 the folder's files, and why a racer has to be cleared by hand after each race.
 
+## The circuit
+
+Decisions are recorded issue by issue, which is a log. The circuit is the other half: a tracked
+description of the project as it stands, so a spec written three issues later does not contradict
+a ruling nobody remembered. It is an index, `circuit.md`, read in full, and one file per area
+under `sectors/`, read only when the work touches that area.
+
+Set `circuit_dir` in the project's config, then:
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py init     # starter files, never overwriting
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py check    # every sector listed, nothing over its size cap
+```
+
+`/pitcall:spec-review` checks a spec against it, and the race's final review checks that a branch
+which made one of its statements false also corrected it. [`docs/circuit.md`](docs/circuit.md)
+covers what belongs in it and who updates it.
+
 ## The garage
 
 On a personal GitHub account a self-hosted runner belongs to one repo, so runners divided across

@@ -37,6 +37,7 @@ The race borrows a few F1 words. Each means one thing here:
 | qualifying | judging a plan before a race runs it (`scripts/qualifying`) |
 | lap | a set of tasks that run in parallel, each in its own worktree |
 | driver | the subagent implementing one task |
+| circuit | the project's own description of itself as it stands (`circuit.py`, config `circuit_dir`); a sector is one area's file in it |
 | racer | a session that runs this skill for a team's director (`/pitcall:racer`); it starts drivers, it is not one |
 | grid | push the branch and open the PR (`race grid`) |
 | pit lane | the machine-wide validation run (`pit.py lane`) |
@@ -1237,7 +1238,8 @@ added is still `introduced`:
    carries every `Sweep:` line **and every `Task <N>: parked` line** in the ledger, copied in
    full, and `[OPEN_ISSUES_FILE]`, `[CLAIM_LABELS]` (`status_labels.ongoing` and
    `status_labels.in_review`, whichever are set, or `none`), `[BLOCKED_LABEL]`
-   (`status_labels.blocked`, or `none`) and
+   (`status_labels.blocked`, or `none`), `[CIRCUIT_DIR]` (what
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where` printed, or `none` when it exited 3) and
    `[SPEC_ISSUE]` are filled as the template's placeholder list says. A parked line is the
    breaker's ruling that a reviewer was wrong; this is its whole-branch second look, and it is
    routed like any other item — `note` when the reviewer agrees with the ruling. The reviewer
@@ -1352,8 +1354,8 @@ Each is `final-reviewer-prompt.md` on the most capable model, given:
   NOT ADDRESSED;
 - as `[SWEEP_LINES]`, only the `(late)` `Sweep:` lines written since the previous full-branch
   review — everything older was routed by a review already;
-- `open-issues.json` rewritten first, and `[OPEN_ISSUES_FILE]`, `[CLAIM_LABELS]`, `[BLOCKED_LABEL]`
-  and `[SPEC_ISSUE]` as for review #1 — `[BLOCKED_LABEL]` changes no route from here on, since
+- `open-issues.json` rewritten first, and `[OPEN_ISSUES_FILE]`, `[CLAIM_LABELS]`, `[BLOCKED_LABEL]`,
+  `[CIRCUIT_DIR]` and `[SPEC_ISSUE]` as for review #1 — `[BLOCKED_LABEL]` changes no route from here on, since
   there is no `sweep` or `ask`, but the template is one and needs it filled;
   `[REPORT_FILE]` is `<workspace>/final-review-<k>.md` — after an owner-directed chain restart,
   the file name set out in The verdict chain, below.
