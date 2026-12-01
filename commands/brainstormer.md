@@ -38,7 +38,8 @@ Empty, or a team folder to use instead of the recorded one.
    **Handover missing → this is the first brainstormer session.**
 4. **Read the circuit's index, once.** `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where`
    prints the folder; read `circuit.md` in it in full. Exit 3 → the project has no
-   circuit, and every circuit step below does nothing.
+   circuit, and every circuit step below does nothing. Tell your human partner once that
+   `/pitcall:circuit` starts one; do not start it yourself.
 5. **Report to the director** (`SendMessage` to `director`): "brainstormer ready", what is
    waiting for your human partner, and ask which issue is next. The director chooses the
    order; you work the issue it names. If no director is listed, say so to your human
