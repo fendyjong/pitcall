@@ -73,12 +73,37 @@ It is split so that its cost does not grow with the project.
   sector exists, and no file is over its cap (200 lines for the index, 400 for a sector).
   A file at its cap is split or pruned.
 
+## What rests on a decision
+
+A circuit line ends with its issue, and so do the comments and tests that follow a ruling.
+Those citations are the map from a decision to what rests on it. `circuit.py cites` reads
+it:
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py cites '#74'
+```
+
+Give it the reference as the project writes it, in quotes: an unquoted `#` starts a shell
+comment. It lists the circuit lines, the lines of tracked files (with every checked-out
+submodule) counted by top-level folder, and the open issues whose body, spec or comments
+cite it. `#74` never matches `#745`.
+
+It changes nothing. It exits 0 when it searched everything, also when nothing cites the
+reference. What it could not search (a submodule that is not checked out, the open issues
+when GitHub cannot be read) it names on a `NOT SEARCHED` line, and it exits 1.
+
+It searches the checkout it runs in and the open issues. Other branches and closed issues
+are not searched. A citation written as a link is found by asking for that form
+(`cites 'issues/74'`). One that a line break splits in two is not found; for a reference of
+several words, a closing line counts the lines that cite its first word without the rest.
+
 ## Commands
 
 ```
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where    # the folder
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py init     # starter index and sectors folder; never overwrites
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py check    # exit 1 and one line per problem
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py cites '#74'   # everywhere a decision is cited
 ```
 
 Each exits 3 and writes nothing in a project whose config does not set `circuit_dir`. That

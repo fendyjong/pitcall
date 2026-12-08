@@ -1,5 +1,6 @@
 """The circuit: found from the config, and kept readable by `check`."""
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -31,10 +32,10 @@ def made(tmp_path, sectors=(), listed=None, index_extra=""):
 
 
 @pytest.mark.parametrize("cfg", [{}, {"circuit_dir": None}])
-@pytest.mark.parametrize("verb", ["where", "init", "check"])
-def test_a_project_without_the_key_exits_3_and_writes_nothing(tmp_path, cfg, verb):
+@pytest.mark.parametrize("argv", [["where"], ["init"], ["check"], ["cites", "#74"]])
+def test_a_project_without_the_key_exits_3_and_writes_nothing(tmp_path, cfg, argv):
     """How a caller skips the step in a project with no circuit: nothing happens."""
-    status, lines = run([verb], tmp_path, cfg)
+    status, lines = run(argv, tmp_path, cfg)
     assert status == circuit.NO_CIRCUIT
     assert "circuit_dir" in lines[0]
     assert list(tmp_path.iterdir()) == []
@@ -143,3 +144,251 @@ def test_a_file_that_is_not_utf8_is_a_failure(tmp_path):
     (home / "sectors" / "billing.md").write_bytes(b"\xff\xfe")
     with pytest.raises(tracker.TrackerError, match="not UTF-8"):
         run(["check"], tmp_path)
+
+
+# --- cites ---------------------------------------------------------------------------
+
+USAGE = ("circuit: cites needs the reference in quotes, for example: cites '#74' "
+         "(an unquoted # starts a shell comment)\n")
+
+INDEX = {"docs/circuit/circuit.md": "# The circuit\n\n| [team](sectors/team.md) | x |\n"}
+
+SECTOR = (
+    "# team\n"
+    "\n"
+    "- One line ruling. (#15)\n"
+    "- A ruling that runs\n"
+    "  over two lines. (#15)\n"
+    "\n"
+    "## Notes\n"
+    "\n"
+    "A paragraph that names #15 in passing.\n"
+)
+
+
+def git(cwd, *args):
+    subprocess.run(("git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                    "-c", "protocol.file.allow=always", *args),
+                   cwd=cwd, check=True, capture_output=True)
+
+
+def repo(tmp_path, files, name="repo"):
+    """A committed scratch repository holding `files` (name -> text or bytes)."""
+    root = tmp_path / name
+    root.mkdir()
+    git(root, "init", "-q")
+    for path, text in files.items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(text, bytes):
+            target.write_bytes(text)
+        else:
+            target.write_text(text)
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "start")
+    return root
+
+
+def no_issues(path):
+    return []
+
+
+def pages(table, failing=()):
+    """A `github` reader over a fixed table of paths; a path in `failing` raises."""
+    def github(path):
+        if path in failing:
+            raise tracker.TrackerError(f"{path} failed")
+        return table[path]
+    return github
+
+
+def cites(root, *args, github=no_issues):
+    lines = []
+    status = circuit.main(["cites", *args], cfg=CFG, root=root, out=lines.append,
+                          github=github)
+    return status, lines
+
+
+@pytest.mark.parametrize("line, cited", [
+    ("(#15)", True), ("#15.", True), ("see #15 and #153", True),
+    ("ISSUE#15", True), ("owner/repo#15", True),
+    ("#153", False), ("#15a", False), ("#15_x", False),
+])
+def test_the_matching_table(line, cited):
+    assert bool(circuit.citation("#15").search(line)) is cited
+
+
+@pytest.mark.parametrize("line, cited", [
+    ("#15 item-4", True), ("#15  item-4", True), ("#15\titem-4", True),
+    ("#15 item-2, item-4", False), ("#15 item-40", False), ("#15", False),
+])
+def test_a_reference_of_two_words(line, cited):
+    assert bool(circuit.citation("#15 item-4").search(line)) is cited
+
+
+def test_a_reference_that_starts_with_a_letter_is_not_matched_inside_a_word():
+    assert circuit.citation("item-4").search("see item-4.")
+    assert not circuit.citation("item-4").search("subitem-4")
+
+
+def test_cites_reports_the_circuit_apart_and_counts_tracked_files_by_folder(tmp_path):
+    root = repo(tmp_path, {
+        **INDEX,
+        "docs/circuit/sectors/team.md": SECTOR,
+        "commands/a.md": "see #15 here\nand (#15) again\n",
+        "commands/b.md": "#153 is another issue\n",
+        "scripts/x.py": "# ISSUE#15\n",
+        "my notes.md": "#15.\n",
+    })
+    status, lines = cites(root, "#15")
+    assert status == 0
+    assert lines[0] == "citations of '#15'"
+    assert lines[1].startswith(f"searched: {root} at ")
+    assert not lines[1].endswith("uncommitted changes")
+    assert lines[2:] == [
+        "circuit: 3 lines",
+        "  docs/circuit/sectors/team.md:3: - One line ruling. (#15)",
+        "  docs/circuit/sectors/team.md:5: - A ruling that runs over two lines. (#15)",
+        "  docs/circuit/sectors/team.md:9: A paragraph that names #15 in passing.",
+        "tracked files: 4 lines in 3 files",
+        "  commands/ 2",
+        "  my notes.md 1",
+        "  scripts/ 1",
+        "  commands/a.md:1: see #15 here",
+        "  commands/a.md:2: and (#15) again",
+        "  my notes.md:1: #15.",
+        "  scripts/x.py:1: # ISSUE#15",
+        "open issues: 0 issues",
+    ]
+
+
+def test_nothing_cites_it_and_everything_was_searched(tmp_path):
+    root = repo(tmp_path, INDEX)
+    status, lines = cites(root, "#15")
+    assert status == 0
+    assert lines[2:] == ["circuit: 0 lines", "tracked files: 0 lines in 0 files",
+                         "open issues: 0 issues"]
+
+
+def test_one_of_each_is_singular_and_a_long_line_is_cut(tmp_path):
+    root = repo(tmp_path, {**INDEX, "a.md": "#15 " + "x" * 300 + "\n"})
+    _, lines = cites(root, "#15")
+    assert "tracked files: 1 line in 1 file" in lines
+    listed = [line for line in lines if line.startswith("  a.md:1: ")][0]
+    assert len(listed) == len("  a.md:1: ") + 160
+
+
+def test_the_working_tree_is_searched_and_the_searched_line_says_so(tmp_path):
+    root = repo(tmp_path, {**INDEX, "a.md": "nothing\n"})
+    (root / "a.md").write_text("now #15\n")
+    _, lines = cites(root, "#15")
+    assert lines[1].endswith(", with uncommitted changes")
+    assert "  a.md:1: now #15" in lines
+
+
+def test_a_file_that_is_not_utf8_is_decoded_not_dropped(tmp_path):
+    root = repo(tmp_path, {**INDEX, "a.md": b"#15 caf\xe9\n"})
+    _, lines = cites(root, "#15")
+    assert "  a.md:1: #15 caf�" in lines
+
+
+def test_a_two_word_reference_counts_what_cites_only_its_first_word(tmp_path):
+    root = repo(tmp_path, {**INDEX,
+                           "a.md": "#15 item-4\n#15 item-2, item-4\nends with #15\nitem-4 next\n"})
+    status, lines = cites(root, "#15 item-4")
+    assert status == 0
+    assert "tracked files: 1 line in 1 file" in lines
+    assert lines[-1] == ("also: 2 other lines cite '#15' without the rest; "
+                         "run cites '#15' to see them")
+
+
+def test_no_also_line_when_every_line_cites_the_whole_reference(tmp_path):
+    root = repo(tmp_path, {**INDEX, "a.md": "#15 item-4\n"})
+    _, lines = cites(root, "#15 item-4")
+    assert not any(line.startswith("also:") for line in lines)
+
+
+def with_submodule(tmp_path):
+    sub = repo(tmp_path, {"inner.md": "inner #15\n"}, name="sub")
+    root = repo(tmp_path, {**INDEX, "top.md": "top #15\n"})
+    git(root, "submodule", "add", str(sub), "mod")
+    git(root, "commit", "-qm", "add mod")
+    return root
+
+
+def test_a_checked_out_submodule_is_searched(tmp_path):
+    root = with_submodule(tmp_path)
+    status, lines = cites(root, "#15")
+    assert status == 0
+    assert "  mod/inner.md:1: inner #15" in lines
+
+
+def test_a_submodule_that_is_not_checked_out_is_named_and_exits_1(tmp_path):
+    root = with_submodule(tmp_path)
+    git(root, "submodule", "deinit", "-f", "mod")
+    status, lines = cites(root, "#15")
+    assert status == 1
+    assert "  top.md:1: top #15" in lines
+    assert not any("inner.md" in line for line in lines)
+    assert lines[-1] == "NOT SEARCHED: submodule mod is not checked out"
+
+
+URL = "https://github.com/o/r/issues/"
+
+
+def test_open_issues_are_listed_by_place(tmp_path):
+    root = repo(tmp_path, INDEX)
+    github = pages({
+        circuit.ISSUES: [
+            {"number": 9, "title": "a spec", "body": "rests on #15\nand #15 again",
+             "comments": 3, "html_url": URL + "9"},
+            {"number": 8, "title": "a pull", "body": "#15", "comments": 0,
+             "html_url": "https://github.com/o/r/pull/8", "pull_request": {}},
+            {"number": 7, "title": "unrelated", "body": "#153", "comments": 0,
+             "html_url": URL + "7"},
+        ],
+        "issues/9/comments": [
+            {"body": "# Spec: thing\n\nsee #15", "html_url": URL + "9#c1"},
+            {"body": "plain #15", "html_url": URL + "9#c2"},
+            {"body": "nothing here", "html_url": URL + "9#c3"},
+        ],
+    })
+    status, lines = cites(root, "#15", github=github)
+    assert status == 0
+    assert lines[-4:] == [
+        "open issues: 1 issue",
+        f"  #9 a spec: body, 2 lines, {URL}9",
+        f"  #9 a spec: spec, 1 line, {URL}9#c1",
+        f"  #9 a spec: comment, 1 line, {URL}9#c2",
+    ]
+
+
+def test_unreadable_open_issues_keep_the_tracked_lines_and_print_no_count(tmp_path):
+    root = repo(tmp_path, {**INDEX, "a.md": "#15\n"})
+    status, lines = cites(root, "#15", github=pages({}, failing={circuit.ISSUES}))
+    assert status == 1
+    assert "  a.md:1: #15" in lines
+    assert not any(line.startswith("open issues:") for line in lines)
+    assert lines[-1] == f"NOT SEARCHED: open issues: {circuit.ISSUES} failed"
+
+
+def test_one_issue_whose_comments_fail_is_named_and_the_rest_are_listed(tmp_path):
+    root = repo(tmp_path, INDEX)
+    github = pages({circuit.ISSUES: [
+        {"number": 9, "title": "nine", "body": "", "comments": 1, "html_url": URL + "9"},
+        {"number": 10, "title": "ten", "body": "#15", "comments": 0, "html_url": URL + "10"},
+    ]}, failing={"issues/9/comments"})
+    status, lines = cites(root, "#15", github=github)
+    assert status == 1
+    assert f"  #10 ten: body, 1 line, {URL}10" in lines
+    assert lines[-1] == "NOT SEARCHED: comments of #9: issues/9/comments failed"
+
+
+@pytest.mark.parametrize("args", [[], [""], ["  "], ["#15\n#16"]])
+def test_no_usable_reference_exits_2_with_the_quoting_hint(tmp_path, capsys, args):
+    lines = []
+    status = circuit.main(["cites", *args], cfg=CFG, root=tmp_path, out=lines.append,
+                          github=no_issues)
+    assert status == 2
+    assert capsys.readouterr().err == USAGE
+    assert lines == []
