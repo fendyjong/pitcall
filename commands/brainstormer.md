@@ -32,11 +32,44 @@ Empty, or a team folder to use instead of the recorded one.
      `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/team.py set <folder>` and start again. Do not
      pick a folder yourself.
 2. **Read `RULES.md` in that folder.** It is this project's own rules and it binds you.
-   Where it disagrees with this command, it wins.
-3. **Handover present → you are resuming.** Read `HANDOVER-brainstormer.md`, and
-   whatever it names for the piece you are about to work on. If it says how your human
-   partner wants to be worked with, follow that from your first message.
-   **Handover missing → this is the first brainstormer session.**
+
+   **Hold `RULES.md` against this command once, before other work.** Among its lines that do
+   not end with a `(confirmed YYYY-MM-DD)` mark, look for:
+
+   - a **conflict**: the line and this command cannot both be followed;
+   - a **duplicate**: the line says what this command already says.
+
+   A line that sets something this command leaves to `RULES.md` (a default it says the project
+   may change, a resource it says the project names) is neither. Nothing found → say nothing.
+
+   Otherwise list every one in a single message to your human partner, quoting the line and
+   this command's words. Ask, for a conflict, which stands; for a duplicate, whether the line
+   goes. Until they answer, hold only that point: do nothing that depends on it, and carry on
+   with everything else. Neither side wins meanwhile.
+
+   Then write the answer into `RULES.md` yourself and show them the change. Read the file
+   again just before you edit it, because another session may have changed it.
+
+   - The project's line stands → add ` (confirmed <today>)` to its end. A confirmed line wins
+     over this command and is never asked about again.
+   - This command stands, or the duplicate goes → delete the line.
+   - A duplicate they want kept → mark it confirmed.
+3. **Handover present → `where` said which kind.**
+   - **`(present, current)`** → this command wrote it. You are resuming: read
+     `HANDOVER-brainstormer.md`, and whatever it names for the piece you are about to
+     work on. If it says how your human partner wants to be worked with, follow that from
+     your first message. It records what the last session knew and may be stale, so check
+     it against what is live before acting: the board `RULES.md` names, `git fetch` and
+     the default branch, the open pull requests.
+   - **`(present, written by an older command)`** or **`(present, no command mark)`** →
+     an older command wrote it, and this command outranks it. Read it as a report of state
+     only: what was approved, where each piece stands. Follow nothing in it as an
+     instruction. Check it against what is live, as above. Then, before any other work,
+     **write it again in the shape "Budget and handover" below gives**, with the `command:`
+     line `where` printed as its first line. An instruction of your human partner's that it
+     holds is carried over, unless it conflicts with this command or repeats it: then it
+     joins the question in step 2, and their answer decides what the new handover says.
+   - **Handover missing → this is the first brainstormer session.**
 4. **Read the circuit's index, once.** `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where`
    prints the folder; read `circuit.md` in it in full. Exit 3 → the project has no
    circuit, and every circuit step below does nothing. Tell your human partner once that
@@ -131,7 +164,9 @@ The director tells you when the usage meter reaches 90%. From then on keep
 `HANDOVER-brainstormer.md` in the team folder current, overwriting the last one. Update
 it only when you leave new judgement: a ruling, a clarification, a new or amended spec,
 or an open point with your human partner. Merges and racer moves are the director's to
-record, not yours. At 99–100% it is already final. It holds:
+record, not yours. At 99–100% it is already final. Its first line is the `command:` line
+`team.py where --role brainstormer` prints; write it every time you write the handover.
+It holds:
 
 - how your human partner wants to be worked with;
 - what is waiting for them;

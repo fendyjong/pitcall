@@ -30,7 +30,30 @@ one name cannot be told apart by the director.
    Exit 3 or 4 → tell your human partner the project has no team folder on this machine
    and stop. Setting one is the director's or their job, not yours.
 2. **Read `RULES.md` in that folder.** It is this project's own rules and it binds you.
-   Where it disagrees with this command, it wins.
+
+   **Hold `RULES.md` against this command once, before other work.** Among its lines that do
+   not end with a `(confirmed YYYY-MM-DD)` mark, look for:
+
+   - a **conflict**: the line and this command cannot both be followed;
+   - a **duplicate**: the line says what this command already says.
+
+   A line that sets something this command leaves to `RULES.md` (a default it says the project
+   may change, a resource it says the project names) is neither. Nothing found → say nothing.
+
+   Otherwise list every one in a single message to your human partner, quoting the line and
+   this command's words. Ask, for a conflict, which stands; for a duplicate, whether the line
+   goes. Until they answer, hold only that point: do nothing that depends on it, and carry on
+   with everything else. Neither side wins meanwhile.
+
+   Then write the answer into `RULES.md` yourself and show them the change. Read the file
+   again just before you edit it, because another session may have changed it.
+
+   - The project's line stands → add ` (confirmed <today>)` to its end. A confirmed line wins
+     over this command and is never asked about again.
+   - This command stands, or the duplicate goes → delete the line.
+   - A duplicate they want kept → mark it confirmed.
+
+   You ask your human partner this yourself; it does not go through the director.
 3. **Do not look for a race yourself.** A racer never scans worktrees or race ledgers to
    find a race: the one it finds may be another racer's, still running. If the
    director's handover is present and has a line for racer N, read that line, but do
