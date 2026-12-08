@@ -425,6 +425,12 @@ case "$*" in
       prev="$a"
     done
     ;;
+  "issue view "*"--json state"*)
+    # An issue's state, from `issue-<n>-state` (OPEN or CLOSED). No file is a
+    # refusal, which is also what a number that is no issue here gets.
+    [ -f "$GH_DIR/issue-$3-state" ] || exit 1
+    cat "$GH_DIR/issue-$3-state"
+    ;;
   "issue view "*)
     # An issue resolves when the test created a marker file for it.
     [ -f "$GH_DIR/issue-$3" ] || exit 1
@@ -1699,3 +1705,128 @@ def test_grid_shows_a_failing_gh_calls_stderr(run, gh):
     assert r.returncode == 0, r.stdout + r.stderr
     assert NOISE in r.stderr, r.stderr
     assert "not found" in r.stderr, r.stderr
+
+
+# ---------------------------------------------------------------------------
+# Closing keywords nobody chose (#45). `--fill` lifts commit prose into the PR
+# body, so a message that only mentions "Closes #12" closes #12 on merge.
+# `grid` reports every keyword it did not add; it strips nothing.
+# ---------------------------------------------------------------------------
+
+NOT_ADDED = "not added by this race"
+
+
+def commit_message(run, gh, msg):
+    """A commit on the plan branch carrying `msg`, reviewed so `grid` ships it."""
+    (run["plan_wt"] / "notes.txt").write_text(msg)
+    commit_path(run["plan_wt"], "notes.txt", msg)
+    write_verdict(run["plan_wt"])
+    set_pr_head(gh, git("rev-parse", "HEAD", cwd=run["plan_wt"]))
+
+
+def report_lines(r):
+    return [l.strip() for l in r.stdout.splitlines() if NOT_ADDED in l]
+
+
+def test_grid_reports_a_closing_keyword_from_commit_prose(run, gh):
+    cut_for_issue(run, gh)
+    commit_message(run, gh, "explain the parser\n\nthe old note said Closes #12 here")
+    (gh["dir"] / "issue-12-state").write_text("OPEN")
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert calls(gh, "pr create"), "a message that discusses a keyword still ships"
+    assert report_lines(r) == [
+        "closing keyword for #12 in a commit message -- not added by this race; "
+        "merging closes #12 (open now)."], r.stdout
+    assert "Compare each with the spec before 'race finish' (SKILL.md, Phase 3)." in r.stdout
+
+
+def test_grid_does_not_report_its_own_closing_keyword(run, gh):
+    cut_for_issue(run, gh)
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert (gh["dir"] / "body.txt").read_text().endswith("Closes #20")
+    assert report_lines(r) == [], r.stdout
+    assert "Compare each with the spec" not in r.stdout
+
+
+def test_grid_reports_a_closing_keyword_already_in_the_pr_body(run, gh):
+    cut_for_issue(run, gh)
+    (gh["dir"] / "body.txt").write_text("Fixes #7")
+    (gh["dir"] / "issue-7-state").write_text("CLOSED")
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert report_lines(r) == [
+        "closing keyword for #7 in the PR body -- not added by this race; "
+        "merging closes #7 (already closed)."], r.stdout
+
+
+def test_grid_reports_a_keyword_in_both_places_once(run, gh):
+    cut_for_issue(run, gh)
+    commit_message(run, gh, "resolves #9 by accident")
+    (gh["dir"] / "body.txt").write_text("resolves #9 by accident")
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert report_lines(r) == [
+        "closing keyword for #9 in the PR body and a commit message -- not added by "
+        "this race; merging closes #9 (state unknown)."], r.stdout
+
+
+def test_grid_does_not_report_what_the_sweep_closes(run, gh):
+    write_ledger(run["plan_wt"], [1], [1], extra=SWEEP_LEDGER)
+    (gh["dir"] / "issue-10").write_text("")
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Closes #10" in (gh["dir"] / "body.txt").read_text()
+    assert report_lines(r) == [], r.stdout
+
+
+def test_closes_200_reports_200_only(run, gh):
+    cut_for_issue(run, gh)
+    commit_message(run, gh, "Closes #200")
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    lines = report_lines(r)
+    assert len(lines) == 1 and lines[0].startswith("closing keyword for #200 in"), r.stdout
+
+
+def test_encloses_is_not_a_keyword(run, gh):
+    cut_for_issue(run, gh)
+    commit_message(run, gh, "this encloses #12 in a box")
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert report_lines(r) == [], r.stdout
+
+
+def test_reports_come_in_ascending_order(run, gh):
+    cut_for_issue(run, gh)
+    commit_message(run, gh, "fixes #31 and closes #4")
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert [l.split()[3] for l in report_lines(r)] == ["#4", "#31"], r.stdout
+
+
+@pytest.mark.parametrize("answer,state", [("OPEN", "open now"),
+                                          ("CLOSED", "already closed"),
+                                          (None, "state unknown")])
+def test_the_report_names_the_issues_state(run, gh, answer, state):
+    cut_for_issue(run, gh)
+    commit_message(run, gh, "Closes #12")
+    if answer:
+        (gh["dir"] / "issue-12-state").write_text(answer)
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert report_lines(r) == [
+        "closing keyword for #12 in a commit message -- not added by this race; "
+        f"merging closes #12 ({state})."], r.stdout
+
+
+def test_an_unreadable_pr_body_still_reports_the_commits(run, gh):
+    cut_for_issue(run, gh)
+    commit_message(run, gh, "Closes #12")
+    (gh["dir"] / "pr_body_fails").write_text("")
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert calls(gh, "pr edit") == []
+    assert [l.split(" -- ")[0] for l in report_lines(r)] == [
+        "closing keyword for #12 in a commit message"], r.stdout
