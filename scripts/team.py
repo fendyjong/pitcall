@@ -90,8 +90,8 @@ Security, data and tooling rules a racer must follow without being reminded.
 ## Budget
 
 Who reads the usage meter. Change the defaults here if this project uses other numbers:
-at 90% the director pauses every racer and races one at a time; at 99-100% the director
-and the brainstormer write their handovers.
+at 90% the director pauses every racer and races one at a time until 99-100%; from 90% on
+the director and the brainstormer keep their handovers current.
 
 ## Deploys
 
