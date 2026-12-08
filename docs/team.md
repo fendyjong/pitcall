@@ -71,7 +71,8 @@ project:
 | `HANDOVER-director.md` | the director | the state of the default branch, one line per racer, the order of work, approved specs waiting |
 | `HANDOVER-brainstormer.md` | the brainstormer | how you want to be worked with, what was approved, where each unfinished spec stands |
 
-A racer writes no handover. It resumes from its race ledger and its worktree.
+A racer writes no handover. It resumes from its race ledger and its worktree, the ones
+the director names.
 
 **The folder is outside the repository.** A git-ignored folder inside the checkout exists
 only in the checkout that made it, and racers work in linked worktrees, where it would be
