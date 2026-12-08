@@ -54,7 +54,8 @@ Every `poll_seconds` the service:
 
 - Linux with systemd, or macOS.
 - Python 3. The garage uses the standard library only, so nothing has to stay installed for it.
-- Docker or LXD for the example recipes, or a recipe of your own.
+- Docker or LXD for the example recipes, or a recipe of your own. With the LXD recipe on a host
+  that also runs Docker, the host firewall needs two rules first (see "When something fails").
 - A dedicated fine-grained personal access token.
 
 ## 1. Create the token
@@ -301,6 +302,7 @@ too short for several runners, and what they cut short would be left running, pe
 | Token or repo access | A 401, 403 or 404 for a repo marks it blocked, with the reason; the others carry on, and the repo is checked again with backoff. A missing `.pitcall/config.json` is not an access problem, just a repo with no `runner` section. |
 | GitHub errors and rate limits | The service backs off on a 5xx. On a primary rate limit it waits until the `x-ratelimit-reset` time; on a secondary one it honours `retry-after`. |
 | Crash or reboot | The service manager restarts the service, which recovers before it polls: it runs `cleanup` on every runner, then deletes every registration in the joined repos whose name starts with `pitcall-<id>-`, since no runner is live right after a start. Cleaning first ends any job the crash orphaned before its registration goes. |
+| LXD runner has no network | A new LXD runner's `start` fails with "cannot reach api.github.com:443", `status` shows it broken with that text, and it is retried with backoff, so it recovers by itself once the network works. On a host that also runs Docker, Docker's `FORWARD` policy (`DROP`) drops the traffic of the runner's bridge (`pitcall-<runner>`); DNS still answers, so it looks like a broken package mirror. Allow the garage's bridges, as root: `iptables -I DOCKER-USER -i pitcall-+ -j ACCEPT` and `iptables -I DOCKER-USER -o pitcall-+ -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT`. These rules are lost at reboot: keep them with the host's own means, for example a systemd unit ordered after `docker.service`. Where the host forwards IPv6, `ip6tables` takes the same two rules. |
 
 ## Security
 
