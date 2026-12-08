@@ -18,8 +18,15 @@ joins it. Read when work touches `garage/`, `scripts/garage.py` or `docs/garage.
 - Not goals: webhooks (the garage polls, because a home machine has no public endpoint),
   GitHub Enterprise Server, Windows, and re-running failed jobs, which a person decides on
   GitHub. (#59)
-- The recipe (`start`, `stop`, `exec`, `cleanup`) is the only part that knows about Docker or
-  LXD; each runner has its own network and its own Docker. (#59 decision 6)
+- The recipe (`start`, `stop`, `exec`, `cleanup` and the optional `limits`) is the only part
+  that knows about Docker or LXD; each runner has its own network and its own Docker.
+  (#59 decision 6, #93)
+- Runner limits live in the machine config: `limits` holds the normal CPU and memory and the
+  boosted ones. `boost` acts at once, and refuses without normal limits or without boost
+  values; `unboost` restores the normal ones. (#93)
+- Only the service applies limits, through the recipe's `limits` command: after every runner
+  start, and when the config changes. A change that lowers a limit waits on a busy runner
+  until its job ends; a raise is applied live. (#93)
 - The LXD recipe checks a new runner's network before installing into it and, on failure,
   prints the host firewall commands; pitcall never changes the host's firewall. (#64)
 - A joined repo is trusted like the operator's own code: its jobs share runners and caches with
@@ -67,9 +74,9 @@ joins it. Read when work touches `garage/`, `scripts/garage.py` or `docs/garage.
 
 ## How it is built
 
-- `scripts/garage.py` is the front end (`start|stop|status|join|leave`); everything the
-  service runs is under `garage/`, which `garage start` copies out. Docker and LXD example
-  recipes ship in `garage/recipes/`.
+- `scripts/garage.py` is the front end (`init|start|stop|status|join|leave|boost|unboost`);
+  everything the service runs is under `garage/`, which `garage start` copies out. Docker and LXD
+  example recipes ship in `garage/recipes/`.
 - Machine config `~/.config/pitcall/garage.json`, installed code
   `~/.local/share/pitcall/garage/`, state `~/.local/state/pitcall/garage.json`, each honouring
   its `XDG_*` variable as the service manager sees it. (docs/garage.md)

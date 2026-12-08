@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The garage's CLI: `init`, `start`, `stop`, `status`, `join`, `leave`.
+"""The garage's CLI: `init`, `start`, `stop`, `status`, `join`, `leave`, `boost`, `unboost`.
 
 The garage itself -- the service, its scheduling, its recipes -- lives in this plugin's
 `garage/` directory. `start` copies that directory to `$XDG_DATA_HOME/pitcall/garage/` and
@@ -236,6 +236,96 @@ def token_line(ctx, cfg):
     return f"{path} (readable by its owner only)"
 
 
+APPLIES = {
+    "stopped": "The service is not running: it applies at garage start.",
+    "old": "The running service cannot apply limits yet: run garage start (it restarts the "
+           "service, which ends running jobs).",
+}
+
+
+def service_can_apply(ctx):
+    """'stopped', 'old' (a service that cannot apply limits) or 'ok'."""
+    if ctx.platform not in PLATFORMS or not service_running(ctx):
+        return "stopped"
+    state = garage_state.read_state(garage_paths.state_file_path(ctx.env)) or {}
+    return "ok" if state.get("limits_command") is True else "old"
+
+
+def pair(values):
+    return f"{values['cpu']} CPU, {values['memory']}"
+
+
+def cmd_boost(ctx, args, cfg, config_path):
+    if args.cpu is not None and not (args.cpu.isascii() and args.cpu.isdecimal()
+                                     and len(args.cpu) <= 9 and int(args.cpu) >= 1):
+        return fail("boost: --cpu must be a whole number of at least 1")
+    if args.memory is not None and not garage_config.valid_memory(args.memory):
+        return fail("boost: --memory must be like 12GiB or 512MiB")
+    if "limits" not in cfg["recipe"]:
+        return fail("this garage's recipe has no `limits` command, so boost is not supported. "
+                    "Add recipe.limits (docs/garage.md, Runner limits) and run garage start.")
+    if "limits" not in cfg:
+        return fail(f"boost needs normal limits to go back to: set limits.cpu and limits.memory "
+                    f"in {config_path}.")
+    values = dict(cfg["limits"].get("boost", {}))
+    if args.cpu is not None:
+        values["cpu"] = int(args.cpu)
+    if args.memory is not None:
+        values["memory"] = args.memory
+    missing = [key for key in ("cpu", "memory") if key not in values]
+    if missing:
+        return fail(f"no boost value for {' and '.join(missing)}: set limits.boost in "
+                    f"{config_path}, or pass {' and '.join('--' + k for k in missing)}.")
+    boosted = {"cpu": values["cpu"], "memory": values["memory"]}
+    try:
+        garage_config.update_machine_config(config_path,
+                                            lambda raw: raw.__setitem__("boosted", boosted))
+    except (garage_config.ConfigError, OSError, ValueError) as exc:
+        return fail(str(exc))
+    situation = service_can_apply(ctx)
+    print(f"garage: boosted to {pair(boosted)} (normal: {pair(cfg['limits'])}).")
+    print("  " + APPLIES.get(situation,
+                             "The service applies it at its next poll, without interrupting jobs."))
+    print("  garage status shows the limits in force; garage unboost puts the normal ones back.")
+    return 0
+
+
+def cmd_unboost(ctx, cfg, config_path):
+    if "boosted" not in cfg:
+        print("garage: not boosted; nothing changed.")
+        return 0
+    try:
+        garage_config.update_machine_config(config_path, lambda raw: raw.pop("boosted", None))
+    except (garage_config.ConfigError, OSError, ValueError) as exc:
+        return fail(str(exc))
+    if "limits" not in cfg:
+        print("garage: not boosted any more. No limits are in force: existing containers keep "
+              "the limits they have.")
+        return 0
+    end = APPLIES.get(service_can_apply(ctx), "Free runners get them at the service's next "
+                      "poll; a busy runner keeps its limits until its job ends.")
+    print(f"garage: back to the normal limits ({pair(cfg['limits'])}). {end}")
+    return 0
+
+
+def limits_line(ctx, cfg, state):
+    """The status line for the limits in force, or None when the config has none."""
+    force = garage_config.limits_in_force(cfg) if cfg else None
+    if force is None:
+        return None
+    text = pair(force)
+    if force["boosted"]:
+        text += f" (boosted; normal {pair(cfg['limits'])})" if "limits" in cfg else " (boosted)"
+    if ctx.platform not in PLATFORMS or not service_running(ctx):
+        return f"limits: {text} — applied when the service starts"
+    if not state or state.get("limits_command") is not True:
+        return (f"limits: {text} — not applied: the running service was started before limits "
+                "existed or without recipe.limits; run garage start")
+    if state.get("limits") != force:
+        return f"limits: {text} — the service has not read this yet"
+    return f"limits: {text}"
+
+
 def cmd_status(ctx):
     cfg = None
     try:
@@ -243,7 +333,8 @@ def cmd_status(ctx):
     except garage_config.ConfigError as exc:
         print(f"config: {exc}")
     state = garage_state.read_state(garage_paths.state_file_path(ctx.env))
-    print(garage_state.render_status(service_line(ctx), token_line(ctx, cfg), state, time.time()),
+    print(garage_state.render_status(service_line(ctx), token_line(ctx, cfg), state, time.time(),
+                                     limits=limits_line(ctx, cfg, state)),
           end="")  # render_status ends its last line itself
     return 0
 
@@ -304,7 +395,8 @@ def cmd_init(ctx, args):
     recipes = garage_paths.install_dir(ctx.env) / "recipes" / args.recipe
     token = garage_paths.config_home(ctx.env) / "pitcall" / "garage.token"
     raw["runners"] = int(args.runners)
-    raw["recipe"] = {name: str(recipes / f"{name}.sh") for name in garage_config.RECIPE_COMMANDS}
+    # Every command the example names, the optional `limits` among them.
+    raw["recipe"] = {name: str(recipes / f"{name}.sh") for name in raw["recipe"]}
     raw["token_file"] = str(token)
     text = json.dumps(raw, indent=2) + "\n"
     try:
@@ -370,6 +462,11 @@ def main(argv=None, env=None, run=subprocess.run, platform=sys.platform, uid=Non
     p_join.add_argument("--yes", action="store_true", help="write the repo into the machine config")
     p_leave = sub.add_parser("leave", help="remove a repo from the machine config")
     p_leave.add_argument("--repo", help="owner/name (default: this checkout's GitHub repo)")
+    p_boost = sub.add_parser("boost", help="raise every runner's CPU and memory limits")
+    p_boost.add_argument("--cpu", metavar="N", help="CPUs for this boost (default: limits.boost)")
+    p_boost.add_argument("--memory", metavar="SIZE",
+                         help="memory for this boost, like 12GiB (default: limits.boost)")
+    sub.add_parser("unboost", help="put the normal limits back")
     args = ap.parse_args(argv)
 
     ctx = Ctx(os.environ if env is None else env, run, platform,
@@ -389,6 +486,10 @@ def main(argv=None, env=None, run=subprocess.run, platform=sys.platform, uid=Non
         return cmd_stop(ctx)
     if args.cmd == "join":
         return cmd_join(ctx, args, cfg, config_path)
+    if args.cmd == "boost":
+        return cmd_boost(ctx, args, cfg, config_path)
+    if args.cmd == "unboost":
+        return cmd_unboost(ctx, cfg, config_path)
     return cmd_leave(args, config_path)
 
 

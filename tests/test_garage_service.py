@@ -619,16 +619,88 @@ def test_the_state_file_speaks_the_shared_vocabulary(world):
     w.garage.tick()
     state = json.loads(w.state.read_text())
     assert set(state) == {"version", "pid", "written_at", "config_error", "token_expiration",
-                          "paused_until", "runners", "repos"}
+                          "paused_until", "runners", "repos", "limits_command", "limits"}
     assert state["version"] == "0.17.0"
     assert state["token_expiration"] == FakeApi.token_expiration
     assert state["written_at"] == T0
     assert set(state["runners"]["r1"]) == {"state", "repo", "labels", "registration", "job",
-                                           "error", "retry_at", "since"}
+                                           "error", "retry_at", "since", "limits",
+                                           "limits_error"}
     assert set(state["repos"][A]) == {"status", "reason", "queued", "labels", "retry_at"}
     assert state["repos"][A]["labels"] == [LINUX]
     assert all(r["state"] in garage_state.RUNNER_STATES for r in state["runners"].values())
     assert all(r["status"] in garage_state.REPO_STATUSES for r in state["repos"].values())
+
+
+# --- limits (#93) -------------------------------------------------------------------------------
+
+RECIPE5 = {c: c for c in ("start", "stop", "exec", "cleanup", "limits")}
+NORMAL = {"cpu": 4, "memory": "8GiB"}
+BOOSTED = {"cpu": 10, "memory": "12GiB"}
+
+
+def limits_env(w):
+    return [(p.runner, p.env["PITCALL_CPU"], p.env["PITCALL_MEMORY"])
+            for p in w.box.procs if p.name == "limits"]
+
+
+def test_a_job_on_a_stopped_runner_gets_the_limits_in_force_before_setup(world):
+    w = world({A: [LINUX]}, runners=1, recipe=RECIPE5, limits=NORMAL)
+    w.api.configs[A] = json.dumps({"runner": {"setup": "echo hi"}})
+    w.api.jobs[A] = [job()]
+    w.garage.tick()
+    assert steps(w)[:3] == ["start", "limits", "exec setup"]
+    assert limits_env(w) == [("r1", "4", "8GiB")]
+    state = json.loads(w.state.read_text())
+    assert state["limits_command"] is True
+    assert state["limits"] == {**NORMAL, "boosted": False}
+    assert state["runners"]["r1"]["limits"] == NORMAL
+    assert state["runners"]["r1"]["limits_error"] is None
+
+
+def test_a_recipe_without_limits_never_calls_it_and_says_so(world):
+    w = world({A: [LINUX]}, runners=1, limits=NORMAL)
+    w.api.jobs[A] = [job()]
+    w.garage.tick()
+    w.garage.tick()
+    assert "limits" not in steps(w)
+    assert json.loads(w.state.read_text())["limits_command"] is False
+    assert sum("no limits command" in line for line in w.logs) == 1
+
+
+def test_nothing_in_force_never_calls_limits(world):
+    w = world({A: [LINUX]}, runners=1, recipe=RECIPE5)
+    w.api.jobs[A] = [job()]
+    w.garage.tick()
+    assert "limits" not in steps(w)
+    assert json.loads(w.state.read_text())["limits"] is None
+
+
+def test_a_raise_reaches_a_busy_runner_on_the_next_loop(world):
+    w = world({A: [LINUX]}, runners=1, spawn=None, recipe=RECIPE5, limits=NORMAL)
+    w.box.job_block = True
+    w.api.jobs[A] = [job()]
+    w.garage.tick()
+    assert w.box.job_started.wait(5)
+    w.garage.slots["r1"].state = "busy"  # as check_pickup would mark it
+    rewrite(w.config, machine_text({A: [LINUX]}, runners=1, recipe=RECIPE5, limits=NORMAL,
+                                   boosted=BOOSTED))
+    w.api.jobs[A] = []
+    w.garage.tick()
+    assert limits_env(w)[-1] == ("r1", "10", "12GiB")
+    next(p for p in w.box.procs if p.name == "exec job").finish()
+    join_all(w)
+
+
+def test_a_lowering_reaches_an_idle_runner_on_the_next_loop(world):
+    w = world({A: [LINUX]}, runners=1, recipe=RECIPE5, limits=NORMAL, boosted=BOOSTED)
+    w.api.jobs[A] = [job()]
+    w.garage.tick()
+    w.api.jobs[A] = []
+    rewrite(w.config, machine_text({A: [LINUX]}, runners=1, recipe=RECIPE5, limits=NORMAL))
+    w.garage.tick()
+    assert limits_env(w) == [("r1", "10", "12GiB"), ("r1", "4", "8GiB")]
+    assert json.loads(w.state.read_text())["runners"]["r1"]["limits"] == NORMAL
 
 
 # --- main ----------------------------------------------------------------------------------------

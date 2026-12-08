@@ -16,6 +16,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import garage_config
+
 RUNNER_STATES = ("stopped", "idle", "starting", "setup", "waiting", "busy", "cleaning", "broken")
 REPO_STATUSES = ("ok", "blocked", "setup failing", "config invalid")
 
@@ -74,7 +76,25 @@ def _retry(retry_at, now) -> str:
     return f" (retry in {math.ceil((retry_at - now) / 60)} min)"
 
 
-def _runner_line(name: str, r: dict, now: float) -> str:
+def _same_memory(a, b) -> bool:
+    if garage_config.valid_memory(a) and garage_config.valid_memory(b):
+        return garage_config.memory_mib(a) == garage_config.memory_mib(b)
+    return a == b
+
+
+def _limits_suffix(r: dict, in_force) -> str:
+    text = ""
+    if r.get("limits_error"):
+        text += f" — limits not applied: {r['limits_error']}"
+    have = r.get("limits")
+    if (isinstance(have, dict) and isinstance(in_force, dict)
+            and (have.get("cpu") != in_force.get("cpu")
+                 or not _same_memory(have.get("memory"), in_force.get("memory")))):
+        text += f" — still at {have.get('cpu')} CPU, {have.get('memory')}"
+    return text
+
+
+def _runner_line(name: str, r: dict, now: float, in_force=None) -> str:
     state, repo = r.get("state"), r.get("repo")
     if state == "busy":
         text = f"busy {repo}" + (f" {r['job']}" if r.get("job") else "")
@@ -86,7 +106,7 @@ def _runner_line(name: str, r: dict, now: float) -> str:
         text = f"{state} {repo}"
     else:
         text = str(state)
-    return f"{name}: {text}"
+    return f"{name}: {text}" + _limits_suffix(r, in_force)
 
 
 def _repo_line(repo: str, e: dict, now: float) -> str:
@@ -105,7 +125,8 @@ def _as_dict(value) -> dict:
     return value if isinstance(value, dict) else {}
 
 
-def render_status(service: str, token: str, state: dict | None, now: float) -> str:
+def render_status(service: str, token: str, state: dict | None, now: float,
+                  limits: str | None = None) -> str:
     lines = [f"service: {service}"]
     days = days_left(state.get("token_expiration") if state else None, now)
     if days is None:
@@ -119,6 +140,8 @@ def render_status(service: str, token: str, state: dict | None, now: float) -> s
         # The service reads the token only when it starts, so a new one needs a `garage start`.
         lines.append(f"WARNING: the garage token {when}: create a new one, put it in the token "
                      "file, then run garage start")
+    if limits:
+        lines.append(limits)
     if state is None:
         lines.append("runners: unknown (the service has not written its state)")
         return "\n".join(lines) + "\n"
@@ -136,7 +159,7 @@ def render_status(service: str, token: str, state: dict | None, now: float) -> s
         lines.append("runners: none")
     for name in sorted(runners, key=_runner_order):
         entry = runners[name]
-        lines.append(_runner_line(name, entry, now) if isinstance(entry, dict)
+        lines.append(_runner_line(name, entry, now, state.get("limits")) if isinstance(entry, dict)
                      else f"{name}: unreadable")
     repos = _as_dict(state.get("repos"))
     if not repos:

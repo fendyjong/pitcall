@@ -103,11 +103,12 @@ class FakeApi:
 class FakeRecipe:
     def __init__(self, events, fail=(), proc=None):
         self.events, self.fail, self.proc, self.hooks, self.jobs = events, set(fail), proc, {}, []
-        self.spawn_error = None
+        self.spawn_error, self.timeouts = None, {}
 
-    def run(self, command, runner, repo=None, args=(), extra_env=None):
+    def run(self, command, runner, repo=None, args=(), extra_env=None, timeout=None):
         name = " ".join((command, *args))
         self.events.append(("recipe", name, runner, repo, dict(extra_env or {})))
+        self.timeouts[name] = timeout
         if name in self.hooks:
             self.hooks[name]()
         code = 1 if name in self.fail else 0
@@ -126,7 +127,7 @@ def world():
     events, logs, clock = [], [], Clock()
     api = FakeApi(events)
 
-    def make(fail=(), proc=None, killpg=None):
+    def make(fail=(), proc=None, killpg=None, limits=None):
         proc = proc or FakeProc(on_exit=api.consume)
 
         def signal_group(pid, sig):
@@ -135,7 +136,7 @@ def world():
 
         recipe = FakeRecipe(events, fail, proc)
         worker = garage_worker.Worker(ID, api, recipe, clock=clock, log=logs.append,
-                                      killpg=killpg or signal_group)
+                                      killpg=killpg or signal_group, limits=limits)
         return worker, recipe
 
     return SimpleNamespace(events=events, logs=logs, clock=clock, api=api, make=make)
@@ -555,7 +556,8 @@ def test_ending_during_setup_registers_nothing(world):
 def test_to_state_is_the_state_files_runner_entry(world):
     slot = garage_worker.Slot("r2")
     entry = slot.to_state()
-    assert set(entry) == {"state", "repo", "labels", "registration", "job", "error", "retry_at", "since"}
+    assert set(entry) == {"state", "repo", "labels", "registration", "job", "error", "retry_at",
+                          "since", "limits", "limits_error"}
     assert entry["state"] in garage_state.RUNNER_STATES
 
 
@@ -592,3 +594,145 @@ def test_a_retry_whose_command_cannot_start_backs_off_instead_of_stranding_the_r
     del recipe.hooks["cleanup"]
     world.clock.t += 120
     assert worker.retry(slot, world.clock.t) is True and slot.state == "stopped"
+
+
+NORMAL = {"cpu": 4, "memory": "8GiB", "boosted": False}
+BOOST = {"cpu": 10, "memory": "12GiB", "boosted": True}
+
+
+class Force:
+    """The limits in force, as the service hands them to the worker; the test changes them."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def __call__(self):
+        return self.value
+
+
+def limit_calls(events):
+    return [(e[2], e[4]) for e in events if e[0] == "recipe" and e[1] == "limits"]
+
+
+def test_a_job_on_a_stopped_runner_starts_applies_limits_then_sets_up(world):
+    worker, recipe = world.make(limits=Force(NORMAL))
+    slot = handed(garage_worker.Slot("r1"))
+    section = garage_config.RunnerSection(setup="echo hi")
+    assert worker.run_job(slot, REPO, LABELS, section).kind == "done"
+    assert steps(world.events)[:3] == ["start", "limits", "exec setup"]
+    assert limit_calls(world.events) == [("r1", {"PITCALL_CPU": "4", "PITCALL_MEMORY": "8GiB"})]
+    limits_event = next(e for e in world.events if e[0] == "recipe" and e[1] == "limits")
+    assert limits_event[3] is None  # no PITCALL_REPO
+    assert recipe.timeouts["limits"] == garage_recipe.LIMITS_TIMEOUT_SECONDS
+    assert slot.limits == {"cpu": 4, "memory": "8GiB"} and slot.limits_error is None
+
+
+def test_nothing_in_force_never_calls_limits(world):
+    worker, _ = world.make(limits=Force(None))
+    worker.run_job(handed(garage_worker.Slot("r1")), REPO, LABELS, NOTHING)
+    assert "limits" not in steps(world.events)
+
+
+def test_a_running_runner_with_unchanged_limits_gets_no_call_before_its_next_job(world):
+    worker, _ = world.make(limits=Force(NORMAL))
+    slot = garage_worker.Slot("r1")
+    worker.run_job(handed(slot), REPO, LABELS, NOTHING)
+    worker.run_job(handed(slot), REPO, LABELS, NOTHING)
+    assert steps(world.events).count("limits") == 1
+
+
+def test_back_to_back_jobs_get_a_lowering_before_the_second(world):
+    force = Force(BOOST)
+    worker, _ = world.make(limits=force)
+    slot = garage_worker.Slot("r1")
+    worker.run_job(handed(slot), REPO, LABELS, NOTHING)
+    force.value = NORMAL  # lowered while the runner was never idle on a loop
+    worker.run_job(handed(slot), REPO, LABELS, NOTHING)
+    second = steps(world.events)[steps(world.events).index("cleanup") + 1:]
+    assert second[:2] == ["limits", "exec job"]
+    assert limit_calls(world.events)[-1][1] == {"PITCALL_CPU": "4", "PITCALL_MEMORY": "8GiB"}
+
+
+def test_a_failed_limits_never_breaks_the_runner_and_is_not_retried_until_they_change(world):
+    force = Force(NORMAL)
+    worker, _ = world.make(fail={"limits"}, limits=force)
+    slot = garage_worker.Slot("r1")
+    assert worker.run_job(handed(slot), REPO, LABELS, NOTHING).kind == "done"
+    assert "exec job" in steps(world.events)
+    assert slot.limits_error == "limits said no" and slot.limits is None
+    assert slot.to_state()["limits_error"] == "limits said no"
+    worker.sync_limits(slot)  # the next loop
+    worker.run_job(handed(slot), REPO, LABELS, NOTHING)  # the next job
+    assert steps(world.events).count("limits") == 1
+    force.value = BOOST
+    worker.sync_limits(slot)  # a raise against unknown limits is a lowering: only when idle
+    assert slot.state == "idle" and steps(world.events).count("limits") == 2
+
+
+def test_the_loop_applies_a_raise_to_a_busy_runner(world):
+    force = Force(NORMAL)
+    worker, _ = world.make(limits=force)
+    slot = garage_worker.Slot("r1", state="busy", container_running=True,
+                              limits={"cpu": 4, "memory": "8GiB"},
+                              limits_tried={"cpu": 4, "memory": "8GiB"})
+    force.value = BOOST
+    worker.sync_limits(slot)
+    assert limit_calls(world.events) == [("r1", {"PITCALL_CPU": "10", "PITCALL_MEMORY": "12GiB"})]
+
+
+def test_the_loop_lowers_an_idle_runner_and_leaves_a_busy_one(world):
+    worker, _ = world.make(limits=Force(NORMAL))
+    applied = {"cpu": 10, "memory": "12GiB"}
+    idle = garage_worker.Slot("r1", state="idle", container_running=True,
+                              limits=dict(applied), limits_tried=dict(applied))
+    busy = garage_worker.Slot("r2", state="busy", container_running=True,
+                              limits=dict(applied), limits_tried=dict(applied))
+    worker.sync_limits(idle)
+    worker.sync_limits(busy)
+    assert [r for r, _ in limit_calls(world.events)] == ["r1"]
+    assert busy.limits == applied
+
+
+def test_a_memory_only_lowering_waits_on_a_busy_runner_and_reaches_an_idle_one(world):
+    worker, _ = world.make(limits=Force({"cpu": 4, "memory": "8GiB", "boosted": False}))
+    applied = {"cpu": 4, "memory": "12GiB"}
+    busy = garage_worker.Slot("r1", state="busy", container_running=True,
+                              limits=dict(applied), limits_tried=dict(applied))
+    idle = garage_worker.Slot("r2", state="idle", container_running=True,
+                              limits=dict(applied), limits_tried=dict(applied))
+    worker.sync_limits(busy)
+    worker.sync_limits(idle)
+    assert [r for r, _ in limit_calls(world.events)] == ["r2"]
+
+
+def test_the_same_memory_in_other_units_is_not_a_lowering(world):
+    worker, _ = world.make(limits=Force({"cpu": 4, "memory": "8192MiB", "boosted": False}))
+    busy = garage_worker.Slot("r1", state="busy", container_running=True,
+                              limits={"cpu": 4, "memory": "8GiB"},
+                              limits_tried={"cpu": 4, "memory": "8GiB"})
+    worker.sync_limits(busy)
+    assert limit_calls(world.events) == [("r1", {"PITCALL_CPU": "4", "PITCALL_MEMORY": "8192MiB"})]
+
+
+def test_unknown_limits_on_a_running_runner_count_as_a_lowering(world):
+    worker, _ = world.make(limits=Force(BOOST))
+    busy = garage_worker.Slot("r1", state="busy", container_running=True)
+    worker.sync_limits(busy)
+    assert limit_calls(world.events) == []
+
+
+def test_a_stopped_runner_is_not_touched_by_the_loop(world):
+    worker, _ = world.make(limits=Force(BOOST))
+    applied = {"cpu": 4, "memory": "8GiB"}  # a raise: a running runner would get it at once
+    worker.sync_limits(garage_worker.Slot("r1", limits=dict(applied), limits_tried=dict(applied)))
+    assert limit_calls(world.events) == []
+
+
+def test_an_application_reads_the_limits_in_force_when_it_runs(world):
+    force = Force(NORMAL)
+    worker, recipe = world.make(limits=force)
+    recipe.hooks["start"] = lambda: setattr(force, "value", BOOST)  # the config changes mid-start
+    slot = handed(garage_worker.Slot("r1"))
+    worker.run_job(slot, REPO, LABELS, NOTHING)
+    assert limit_calls(world.events) == [("r1", {"PITCALL_CPU": "10", "PITCALL_MEMORY": "12GiB"})]
+    assert slot.limits == {"cpu": 10, "memory": "12GiB"}

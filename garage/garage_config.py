@@ -30,6 +30,10 @@ class ConfigError(Exception):
 
 DEFAULTS = {"idle_timeout_minutes": 10, "poll_seconds": 15, "pickup_deadline_minutes": 5}
 RECIPE_COMMANDS = ("start", "stop", "exec", "cleanup")
+OPTIONAL_RECIPE_COMMANDS = ("limits",)
+#: A whole number of MiB or GiB, as both `lxc` and `docker` read it (binary units). Nine digits
+#: at most: int() refuses a string of thousands.
+MEMORY_RE = re.compile(r"([0-9]{1,9})(MiB|GiB)\Z")
 EXAMPLE_PATH = Path(__file__).resolve().parent / "garage.example.json"
 
 #: `owner/name`; a segment of dots alone (`..`, `.`) would walk the API path, so it is refused.
@@ -59,6 +63,37 @@ def _positive_int(value) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 1
 
 
+def valid_memory(value) -> bool:
+    match = MEMORY_RE.match(value) if isinstance(value, str) else None
+    return match is not None and int(match.group(1)) >= 1
+
+
+def memory_mib(memory: str) -> int:
+    match = MEMORY_RE.match(memory)
+    return int(match.group(1)) * (1024 if match.group(2) == "GiB" else 1)
+
+
+def _check_limits(value, key: str) -> None:
+    if not isinstance(value, dict):
+        raise ConfigError(f"{key}: must be an object with cpu and memory")
+    if not _positive_int(value.get("cpu")):
+        raise ConfigError(f"{key}.cpu: must be a whole number of at least 1")
+    if not valid_memory(value.get("memory")):
+        raise ConfigError(f"{key}.memory: must be like 8GiB or 512MiB")
+
+
+def limits_in_force(cfg: dict) -> dict | None:
+    """The CPU and memory every runner should have now: `boosted` while boosted, else the normal
+    `limits`, else none. The one answer the service and the command line share."""
+    if "boosted" in cfg:
+        source, boosted = cfg["boosted"], True
+    elif "limits" in cfg:
+        source, boosted = cfg["limits"], False
+    else:
+        return None
+    return {"cpu": source["cpu"], "memory": source["memory"], "boosted": boosted}
+
+
 def _label_sets_ok(sets) -> bool:
     return isinstance(sets, list) and bool(sets) and all(
         isinstance(s, list) and s and all(isinstance(label, str) and label.strip() for label in s)
@@ -82,6 +117,9 @@ def parse_machine_config(text: str) -> dict:
     for name in RECIPE_COMMANDS:
         if not isinstance(recipe.get(name), str) or not recipe[name].strip():
             raise ConfigError(f"recipe.{name}: must be a non-empty command")
+    for name in OPTIONAL_RECIPE_COMMANDS:
+        if name in recipe and (not isinstance(recipe[name], str) or not recipe[name].strip()):
+            raise ConfigError(f"recipe.{name}: must be a non-empty command")
     token_file = raw.get("token_file")
     if not isinstance(token_file, str) or not token_file.strip():
         raise ConfigError("token_file: must name the file holding the token")
@@ -90,6 +128,12 @@ def parse_machine_config(text: str) -> dict:
             raise ConfigError(f"{key}: must be a whole number of at least 1")
     if "id" in raw and not (isinstance(raw["id"], str) and ID_RE.match(raw["id"])):
         raise ConfigError("id: must be 8 lowercase hex characters; garage start writes it")
+    if "limits" in raw:
+        _check_limits(raw["limits"], "limits")
+        if "boost" in raw["limits"]:
+            _check_limits(raw["limits"]["boost"], "limits.boost")
+    if "boosted" in raw:
+        _check_limits(raw["boosted"], "boosted")
     repos = raw.get("repos", {})
     if not isinstance(repos, dict):
         raise ConfigError("repos: must be an object")

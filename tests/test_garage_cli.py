@@ -498,7 +498,7 @@ def test_init_writes_a_config_the_garage_reads(home, capsys):
     assert cfg["runners"] == 2
     recipes = installed(env) / "recipes" / "lxd"
     assert cfg["recipe"] == {name: str(recipes / f"{name}.sh")
-                             for name in ("start", "stop", "exec", "cleanup")}
+                             for name in ("start", "stop", "exec", "cleanup", "limits")}
     assert all(Path(p).is_absolute() for p in cfg["recipe"].values())
     assert cfg["token_file"] == str(token_path(env))
     assert Path(cfg["token_file"]).is_absolute()
@@ -692,3 +692,197 @@ def test_the_help_names_init_with_its_spec_line(home, capsys, monkeypatch):
     assert exc.value.code == 0
     assert re.search(r"^\s+init\s+write the machine config and print the token steps$",
                      capsys.readouterr().out, re.M)
+
+
+LIMITS = {"cpu": 4, "memory": "8GiB", "boost": {"cpu": 10, "memory": "12GiB"}}
+RECIPE5 = {"start": "true", "stop": "true", "exec": "true", "cleanup": "true", "limits": "true"}
+
+
+def write_limits_config(env, token, recipe=RECIPE5, **keys):
+    path = write_config(env, token)
+    raw = json.loads(path.read_text())
+    raw["recipe"] = recipe
+    raw.update(keys)
+    path.write_text(json.dumps(raw))
+    return path
+
+
+def write_state_file(env, **top):
+    path = Path(env["XDG_STATE_HOME"]) / "pitcall" / "garage.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"version": VERSION, "runners": {}, "repos": {}, **top}))
+
+
+def install_unit(env):
+    """status counts a garage with no unit file as not installed."""
+    unit = cli.unit_path(cli.Ctx(env, None, "linux", 1000))
+    unit.parent.mkdir(parents=True, exist_ok=True)
+    unit.write_text("")
+
+
+def test_boost_uses_limits_boost(home, capsys):
+    env, token = home
+    path = write_limits_config(env, token, limits=LIMITS)
+    assert garage(env, "boost") == 0
+    assert json.loads(path.read_text())["boosted"] == {"cpu": 10, "memory": "12GiB"}
+    out = capsys.readouterr().out
+    assert out.startswith("garage: boosted to 10 CPU, 12GiB (normal: 4 CPU, 8GiB).\n")
+    assert out.endswith("  garage status shows the limits in force; garage unboost puts the "
+                        "normal ones back.\n")
+
+
+def test_boost_flags_override_one_value(home):
+    env, token = home
+    path = write_limits_config(env, token, limits=LIMITS)
+    assert garage(env, "boost", "--cpu", "12") == 0
+    assert json.loads(path.read_text())["boosted"] == {"cpu": 12, "memory": "12GiB"}
+
+
+def test_boost_without_limits_boost_takes_both_flags(home):
+    env, token = home
+    path = write_limits_config(env, token, limits={"cpu": 4, "memory": "8GiB"})
+    assert garage(env, "boost", "--cpu", "12", "--memory", "16GiB") == 0
+    assert json.loads(path.read_text())["boosted"] == {"cpu": 12, "memory": "16GiB"}
+
+
+def test_one_flag_without_limits_boost_is_refused_naming_the_other(home, capsys):
+    env, token = home
+    path = write_limits_config(env, token, limits={"cpu": 4, "memory": "8GiB"})
+    before = path.read_bytes()
+    assert garage(env, "boost", "--cpu", "12") == 1
+    assert capsys.readouterr().err == (
+        f"garage: no boost value for memory: set limits.boost in {path}, or pass --memory.\n")
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("keys, argv, message", [
+    ({"limits": LIMITS}, ["--cpu", "0"], "boost: --cpu must be a whole number of at least 1"),
+    ({"limits": LIMITS}, ["--cpu", "1.5"], "boost: --cpu must be a whole number of at least 1"),
+    ({"limits": LIMITS}, ["--memory", "8GB"], "boost: --memory must be like 12GiB or 512MiB"),
+    ({"limits": LIMITS, "recipe": {"start": "true", "stop": "true", "exec": "true",
+                                   "cleanup": "true"}}, [],
+     "this garage's recipe has no `limits` command, so boost is not supported. Add "
+     "recipe.limits (docs/garage.md, Runner limits) and run garage start."),
+    ({}, [], "boost needs normal limits to go back to: set limits.cpu and limits.memory in "),
+    ({"limits": {"cpu": 4, "memory": "8GiB"}}, [],
+     "no boost value for cpu and memory: set limits.boost in "),
+])
+def test_each_boost_refusal_exits_1_and_writes_nothing(home, capsys, keys, argv, message):
+    env, token = home
+    path = write_limits_config(env, token, **keys)
+    before = path.read_bytes()
+    assert garage(env, "boost", *argv) == 1
+    assert message in capsys.readouterr().err
+    assert path.read_bytes() == before
+
+
+def test_the_missing_value_refusal_names_the_config_and_the_flags(home, capsys):
+    env, token = home
+    path = write_limits_config(env, token, limits={"cpu": 4, "memory": "8GiB"})
+    assert garage(env, "boost") == 1
+    assert capsys.readouterr().err == (
+        f"garage: no boost value for cpu and memory: set limits.boost in {path}, "
+        "or pass --cpu and --memory.\n")
+
+
+def test_boost_again_replaces_and_unboost_removes_then_changes_nothing(home, capsys):
+    env, token = home
+    path = write_limits_config(env, token, limits=LIMITS)
+    assert garage(env, "boost") == 0
+    assert garage(env, "boost", "--cpu", "16") == 0
+    assert json.loads(path.read_text())["boosted"] == {"cpu": 16, "memory": "12GiB"}
+    assert garage(env, "unboost") == 0
+    assert "boosted" not in json.loads(path.read_text())
+    capsys.readouterr()
+    before = path.read_bytes()
+    assert garage(env, "unboost") == 0
+    assert capsys.readouterr().out == "garage: not boosted; nothing changed.\n"
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("active, state, boost_line, unboost_end", [
+    (False, None, "The service is not running: it applies at garage start.",
+     "The service is not running: it applies at garage start."),
+    (True, {}, "The running service cannot apply limits yet: run garage start (it restarts "
+               "the service, which ends running jobs).",
+     "The running service cannot apply limits yet: run garage start (it restarts the service, "
+     "which ends running jobs)."),
+    (True, {"limits_command": False}, "The running service cannot apply limits yet: run garage "
+     "start (it restarts the service, which ends running jobs).",
+     "The running service cannot apply limits yet: run garage start (it restarts the service, "
+     "which ends running jobs)."),
+    (True, {"limits_command": True},
+     "The service applies it at its next poll, without interrupting jobs.",
+     "Free runners get them at the service's next poll; a busy runner keeps its limits until "
+     "its job ends."),
+])
+def test_boost_and_unboost_say_what_the_service_will_do(home, capsys, active, state,
+                                                       boost_line, unboost_end):
+    env, token = home
+    write_limits_config(env, token, limits=LIMITS)
+    if state is not None:
+        write_state_file(env, **state)
+    run = FakeRun(active=active)
+    assert garage(env, "boost", run=run) == 0
+    assert capsys.readouterr().out.splitlines()[1] == "  " + boost_line
+    assert garage(env, "unboost", run=run) == 0
+    assert capsys.readouterr().out == (
+        f"garage: back to the normal limits (4 CPU, 8GiB). {unboost_end}\n")
+    assert all(call[:3] == ["systemctl", "--user", "is-active"] for call in run.calls)
+
+
+def test_unboost_without_normal_limits_says_none_are_in_force(home, capsys):
+    env, token = home
+    path = write_limits_config(env, token, boosted={"cpu": 10, "memory": "12GiB"})
+    assert garage(env, "unboost") == 0
+    assert "boosted" not in json.loads(path.read_text())
+    assert capsys.readouterr().out == (
+        "garage: not boosted any more. No limits are in force: existing containers keep the "
+        "limits they have.\n")
+
+
+def test_unboost_that_loses_a_race_to_another_unboost_ends_cleanly(home, monkeypatch):
+    env, token = home
+    path = write_limits_config(env, token, limits=LIMITS, boosted={"cpu": 10, "memory": "12GiB"})
+    real = cli.garage_config.update_machine_config
+
+    def racing(config_path, mutate):  # another unboost lands between the load and the rewrite
+        raw = json.loads(Path(config_path).read_text())
+        raw.pop("boosted")
+        Path(config_path).write_text(json.dumps(raw))
+        return real(config_path, mutate)
+
+    monkeypatch.setattr(cli.garage_config, "update_machine_config", racing)
+    assert garage(env, "unboost") == 0
+    assert "boosted" not in json.loads(path.read_text())
+
+
+@pytest.mark.parametrize("active, keys, state, line", [
+    (False, {"limits": LIMITS}, None, "limits: 4 CPU, 8GiB — applied when the service starts"),
+    (True, {"limits": LIMITS}, None, "limits: 4 CPU, 8GiB — not applied: the running service "
+     "was started before limits existed or without recipe.limits; run garage start"),
+    (True, {"limits": LIMITS}, {"limits_command": False}, "limits: 4 CPU, 8GiB — not applied: "
+     "the running service was started before limits existed or without recipe.limits; run "
+     "garage start"),
+    (True, {"limits": LIMITS, "boosted": {"cpu": 10, "memory": "12GiB"}},
+     {"limits_command": True, "limits": {"cpu": 4, "memory": "8GiB", "boosted": False}},
+     "limits: 10 CPU, 12GiB (boosted; normal 4 CPU, 8GiB) — the service has not read this yet"),
+    (True, {"limits": LIMITS},
+     {"limits_command": True, "limits": {"cpu": 4, "memory": "8GiB", "boosted": False}},
+     "limits: 4 CPU, 8GiB"),
+])
+def test_status_prints_the_limits_line_for_its_situation(home, capsys, active, keys, state, line):
+    env, token = home
+    write_limits_config(env, token, **keys)
+    install_unit(env)
+    if state is not None:
+        write_state_file(env, **state)
+    assert garage(env, "status", run=FakeRun(active=active)) == 0
+    assert line in capsys.readouterr().out.splitlines()
+
+
+def test_status_prints_no_limits_line_without_limits(home, capsys):
+    env, token = home
+    write_config(env, token)
+    assert garage(env, "status") == 0
+    assert not any(l.startswith("limits:") for l in capsys.readouterr().out.splitlines())

@@ -17,6 +17,7 @@ machine config's `recipe` at it.
 | `exec.sh job` | Starts the Actions runner as the unprivileged user `runner`, with its groups (`runuser`), so it can use the container's Docker. Every variable named in `$PITCALL_ENV_NAMES` goes in on stdin as an `export` line. |
 | `cleanup.sh` | Ends every process of the `runner` user, removes the containers, networks and volumes the job's Docker created, and empties the runner's work directory (`~/work`, keeping its tool cache `_tool`) and `/tmp`. Image layers and package caches stay. Succeeds when the container is missing, and starts a stopped one first so its leftovers can be removed. |
 | `stop.sh` | Stops the container, and forces it to stop when it has not stopped after 30 seconds. Its disk stays, so caches survive. |
+| `limits.sh` | Sets `limits.cpu` and `limits.memory` of the container to `$PITCALL_CPU` and `$PITCALL_MEMORY` with one `lxc config set`, whether it is running or stopped, without restarting it. |
 
 ## Why each runner has its own network and its own Docker
 
