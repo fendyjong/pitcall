@@ -33,8 +33,9 @@ The server watches a directory for HTML files and serves the newest one to the b
 ## Starting a Session
 
 `<scripts>` in every command below is this skill's scripts folder. The brainstorming skill
-gave you its absolute path when it sent you here. Put that path in its place: a bare
-`scripts/…` would be looked up in the project you are working in, where it does not exist.
+gave you its absolute path when it sent you here.
+Put that path in its place: a bare `scripts/` path would be looked up in the project you are
+working in, where it does not exist.
 
 ```bash
 # Start AFTER the user approves the companion. --open auto-opens their browser on
