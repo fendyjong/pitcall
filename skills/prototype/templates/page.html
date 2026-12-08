@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style type="text/tailwindcss">
+  @theme inline {
+    --color-bg: var(--bg); --color-surface: var(--surface); --color-ink: var(--ink);
+    --color-muted: var(--muted); --color-line: var(--line); --color-brand: var(--brand);
+    --color-on-brand: var(--on-brand); --color-danger: var(--danger); --color-ok: var(--ok);
+    --radius-box: var(--radius); --font-sans: var(--font);
+  }
+</style>
+<link rel="stylesheet" href="theme.css">
+<title>Page title</title>
+</head>
+<body class="min-h-screen">
+  <main class="mx-auto max-w-3xl p-8 space-y-6">
+    <header>
+      <h1 class="text-2xl font-semibold">Page title</h1>
+      <p class="hint">One line on what this page shows.</p>
+    </header>
+    <section class="card">
+      <!-- content -->
+    </section>
+  </main>
+</body>
+</html>

@@ -34,6 +34,7 @@ describes itself in its own config. (README.md)
 | director, brainstormer, racer | the three team roles; a racer is a session and starts drivers, it is not one (docs/team.md) |
 | team folder | one folder per project, outside the repository, holding `RULES.md` and the handovers (docs/team.md) |
 | circuit, sector | this description of the project, and one area's file in it (docs/circuit.md) |
+| prototype | HTML pages drawn for a human to look at, never the product (skills/prototype/SKILL.md) |
 | garage | one pool of self-hosted runners on one machine serving every repo that joined it (docs/garage.md) |
 
 ## Standing rulings
@@ -85,8 +86,9 @@ describes itself in its own config. (README.md)
 
 ## How it is built
 
-- `skills/`: the two skills, `brainstorming` (idea to approved spec) and `race` (approved
-  spec to merged PR), each with its prompts and scripts.
+- `skills/`: the three skills, `brainstorming` (idea to approved spec), `race` (approved
+  spec to merged PR) and `prototype` (pages a human looks at), each with its prompts,
+  scripts or templates.
 - `commands/`: the slash commands — setup, spec-review, circuit, garage,
   and the three team roles.
 - `scripts/`: the stdlib CLIs a person or a skill runs (claims and filing, pit lane, team
@@ -103,3 +105,4 @@ describes itself in its own config. (README.md)
 | [issues](sectors/issues.md) | claiming, blocking and filing issues; the green-flag path |
 | [team](sectors/team.md) | the director, brainstormer and racer sessions, the team folder, and the circuit |
 | [garage](sectors/garage.md) | the shared pool of self-hosted runners |
+| [prototype](sectors/prototype.md) | the prototype skill, its templates and where pages live |
