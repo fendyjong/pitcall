@@ -12,6 +12,7 @@ else.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -306,6 +307,65 @@ def load_config(checkout: Path | str | None = None) -> dict:
             f"the plugin is generic and cannot guess them"
         )
     return cfg
+
+
+# Rule 5's number when the project sets no `migration_number_pattern`: the
+# leading digits of the file name.
+DEFAULT_MIGRATION_NUMBER = r"\d+"
+
+
+def normalize_path(token: str) -> str:
+    """Canonicalise a declared path so aliased spellings collide correctly.
+
+    `libs/shared` and `libs/shared/` name the same tree; `./x/y`
+    and `x/y` name the same file. Comparing raw strings lets both aliases
+    validate as disjoint under Rules 4/5 and then collide for real at the
+    lap merge -- exactly the failure the validator exists to prevent.
+    """
+    if token.startswith("./"):
+        token = token[2:]
+    return token.rstrip("/")
+
+
+def migration_settings(who: str) -> tuple[list[str], str]:
+    """Rule 5's homes and number pattern, from the config of the current checkout.
+
+    No config file means no homes: a project that never ran setup has listed
+    none, and the other rules need no config. Every other loader failure, and a
+    value of the wrong type, raises RuntimeError — `qualify` exits 2 on it.
+    """
+    try:
+        cfg = load_config()
+    except ConfigNotFound:
+        return [], DEFAULT_MIGRATION_NUMBER
+
+    homes = cfg.get("migration_homes")
+    if homes is None:
+        homes = []
+    if not isinstance(homes, list) or not all(isinstance(h, str) for h in homes):
+        raise RuntimeError(
+            f"{who}: migration_homes in {config_path()} must be a list of "
+            f"folder names, not {homes!r}"
+        )
+
+    pattern = cfg.get("migration_number_pattern")
+    if pattern is None:
+        pattern = DEFAULT_MIGRATION_NUMBER
+    elif not isinstance(pattern, str) or not pattern:
+        raise RuntimeError(
+            f"{who}: migration_number_pattern in {config_path()} must be a "
+            f"non-empty string, not {pattern!r}"
+        )
+    else:
+        try:
+            re.compile(pattern)
+        except re.error as exc:
+            raise RuntimeError(
+                f"{who}: migration_number_pattern in {config_path()} is not a "
+                f"Python regular expression: {exc}"
+            ) from None
+
+    return [normalize_path(h) for h in homes], pattern
 
 
 def allowlisted(phone: str) -> bool:

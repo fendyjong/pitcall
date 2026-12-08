@@ -55,6 +55,13 @@ format.
   `migration_homes`, and reads the number from a file name with the project's
   `migration_number_pattern` (unset: the leading digits); the plugin holds no stack's naming
   scheme. (#79)
+- `parallel_hazards.py` in the plugin's scripts folder is the gate for what parallel
+  branches break: a reused or undercut migration number, a submodule pointer that does not
+  move forward, and a path listed in `never_commit_paths`. It reads `migration_homes` and
+  `migration_number_pattern` through the same function as `qualifying`. (#108)
+- The checker never passes on what it could not establish: an unreadable base, a missing
+  merge base or a submodule history it cannot complete is `NO VERDICT`, a non-zero exit
+  worded apart from a violation. (#108)
 - The pit lane's lock, queue and guard files keep their `lane.*` names, so two plugin
   versions on one machine share one lock. (#58)
 - The pit lane takes a machine-wide mutex; waiting for it is scheduling, not a decision.
