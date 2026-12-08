@@ -38,7 +38,9 @@ for everyone who works there.
 standard library.
 
 **Next:** run `/pitcall:setup` in each project you want pitcall to drive. It writes that
-project's config; see "Project configuration", below.
+project's config; see "Project configuration", below. It also writes a short pitcall block into
+the project's `CLAUDE.md`, between `<!-- pitcall-begin -->` and `<!-- pitcall-end -->`, so a
+session in that project knows the workflow exists; commit it with the config.
 
 **Update:**
 
