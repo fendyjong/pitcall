@@ -2,15 +2,15 @@
 """Judge a plan before a race runs it.
 
 Every task in exactly one lap of the plan's table, every dependency in an
-earlier lap, declared files disjoint within a lap, migration numbers unique, a
-model tier on every task, and one sweep after the spec's laps. Run it in Phase
-1, before a race exists, and again on resume.
+earlier lap, declared files disjoint within a lap, migration numbers unique in
+the project's migration homes, a model tier on every task, and one sweep after
+the spec's laps. Run it in Phase 1, before a race exists, and again on resume.
 
 The checks live in `plan-tasks`, beside the parser they read, so a plan is
 parsed one way whichever command reads it.
 
 Usage: qualifying PLAN_FILE
-Exit:  0 valid | 1 validation failed | 2 usage or unreadable plan | 3 no tasks found
+Exit:  0 valid | 1 validation failed | 2 usage, unreadable plan or unreadable config | 3 no tasks found
 """
 
 import sys
