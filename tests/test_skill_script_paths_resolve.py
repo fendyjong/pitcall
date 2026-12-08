@@ -36,6 +36,11 @@ A Markdown file directly under `skills/` has no owning skill and therefore no
 `scripts/` directory a bare path could resolve into, so any bare reference in one is
 a violation rather than a skip. There is no such file today; the rule is stated so a
 future one fails closed instead of silently passing.
+
+A second rule (#38): in a skill whose `SKILL.md` does not state that its script paths are
+"relative to this skill's own directory", no document may contain a bare `scripts/…`
+path at all. `${CLAUDE_SKILL_DIR}` is no remedy in a supporting file: Claude Code
+substitutes it only in a `SKILL.md` body.
 """
 import re
 import subprocess
@@ -107,3 +112,55 @@ def test_bare_script_paths_resolve_inside_their_own_skill(rel):
             f"a bare path only when it names its own skill's script. Spell it "
             f"`${{CLAUDE_PLUGIN_ROOT}}/…` instead."
         )
+
+
+#: The sentence that lets a skill's documents use bare `scripts/…` paths (#38).
+ANCHOR = "relative to this skill's own directory"
+
+
+def unanchored_bare_paths(skill_md, docs):
+    """`(rel, line, path)` for each bare `scripts/…` path in `docs` when `skill_md`
+    lacks ANCHOR (whitespace runs collapsed); empty when it carries it."""
+    if ANCHOR in " ".join(skill_md.split()):
+        return []
+    return [(rel, text.count("\n", 0, m.start()) + 1, m.group(0))
+            for rel, text in docs.items() for m in BARE.finditer(text)]
+
+
+def skills_with_docs():
+    by_skill = {}
+    for rel in skill_docs():
+        parts = rel.split("/")
+        if len(parts) > 2:
+            by_skill.setdefault(parts[1], []).append(rel)
+    return by_skill
+
+
+@pytest.mark.parametrize("skill", sorted(skills_with_docs()))
+def test_bare_script_paths_need_the_skills_stated_convention(skill):
+    skill_md = f"{SKILL_ROOT}{skill}/SKILL.md"
+    tracked = set(tracked_files())
+    md_text = blob_text(skill_md) if skill_md in tracked else ""
+    docs = {rel: blob_text(rel) for rel in skills_with_docs()[skill]}
+    found = unanchored_bare_paths(md_text, docs)
+    assert not found, "\n".join(
+        f"{rel}:{line}: bare `{path}` in a skill whose SKILL.md never says such "
+        f"paths are {ANCHOR!r}. Spell it from `${{CLAUDE_PLUGIN_ROOT}}/…`, or "
+        f"state the convention in {skill_md}."
+        for rel, line, path in found)
+
+
+def test_rule_fails_a_made_up_skill_with_no_anchor():
+    found = unanchored_bare_paths("# Demo\n\nNo convention here.\n",
+                                  {"skills/demo/guide.md": "x\nrun scripts/go.sh\n"})
+    assert found == [("skills/demo/guide.md", 2, "scripts/go.sh")]
+
+
+def test_rule_passes_the_same_skill_once_it_carries_the_anchor():
+    skill_md = "# Demo\n\nScript paths are relative to this\nskill's own directory.\n"
+    assert unanchored_bare_paths(skill_md, {"skills/demo/guide.md": "run scripts/go.sh\n"}) == []
+
+
+def test_race_skill_carries_the_anchor():
+    """Control: the rule has something to allow, so it is not trivially strict."""
+    assert ANCHOR in " ".join(blob_text("skills/race/SKILL.md").split())
