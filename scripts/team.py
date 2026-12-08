@@ -14,8 +14,10 @@ repository's `owner/name`:
     {"repos": {"owner/name": "/absolute/path/to/the/folder"}}
 
 `where` answers for the checkout it runs in and says which of the files a fresh session
-reads are there. `set` records a folder and gives it a starter `RULES.md`. Neither ever
-overwrites a file in the folder.
+reads are there. For the director and the brainstormer it also says whether the handover
+was written by the role command as it is now, and prints the `command:` line a handover
+written now starts with. `set` records a folder and gives it a starter `RULES.md`.
+Neither ever overwrites a file in the folder.
 
 Exit status of `where`: 0 the folder exists, 3 this repository has no entry, 4 its entry
 names a folder that is not there. 1 is any other failure.
@@ -24,6 +26,7 @@ names a folder that is not there. 1 is any other failure.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -48,13 +51,21 @@ HANDOVERS = {
     "racer": "HANDOVER-director.md",
 }
 
+#: Where the role commands are. A handover's first line is `command: <fingerprint>` of the
+#: command that wrote it, so a session can tell a handover an older command wrote (#111).
+COMMANDS = HERE.parent / "commands"
+
+#: The roles that write a handover. A racer writes none.
+MARKED_ROLES = ("director", "brainstormer")
+
 STARTER_RULES = """\
 # Team rules for {repo}
 
 The source of truth for how work flows in this project. Every team session reads this file
 first. What each role does is in the pitcall commands (`/pitcall:director`,
 `/pitcall:brainstormer`, `/pitcall:racer`); this file holds only what is specific to this
-project. Where it disagrees with a command, this file wins.
+project. Where a line here conflicts with a command or repeats it, the session asks you
+once and records your answer here.
 
 Delete a heading that does not apply. Keep each rule to what a session can act on.
 
@@ -175,6 +186,28 @@ def inside(folder: Path, roots) -> Path | None:
     return None
 
 
+def fingerprint(path) -> str:
+    """The first 12 hex digits of the SHA-256 of the command file's bytes."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError as exc:
+        raise TeamError(f"cannot read the command file {path}: {exc}") from exc
+    return hashlib.sha256(data).hexdigest()[:12]
+
+
+def handover_state(path: Path, mark: str) -> str:
+    """`missing`, or which command wrote the handover, judged by its first line."""
+    if not path.is_file():
+        return "missing"
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        first = handle.readline().rstrip("\r\n")
+    if first == f"command: {mark}":
+        return "present, current"
+    if first.startswith("command: "):
+        return "present, written by an older command"
+    return "present, no command mark"
+
+
 def describe(folder: Path, role=None) -> list:
     """The lines `where` prints for a folder that exists."""
     def line(label, name):
@@ -182,7 +215,11 @@ def describe(folder: Path, role=None) -> list:
         return f"{label}: {path} ({'present' if path.is_file() else 'missing'})"
 
     lines = [f"team folder: {folder}", line("rules", RULES)]
-    if role:
+    if role in MARKED_ROLES:
+        mark = fingerprint(COMMANDS / f"{role}.md")
+        path = folder / HANDOVERS[role]
+        lines += [f"handover: {path} ({handover_state(path, mark)})", f"command: {mark}"]
+    elif role:
         lines.append(line("handover", HANDOVERS[role]))
     return lines
 
