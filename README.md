@@ -348,6 +348,26 @@ In a session, `/pitcall:garage <init|join|exit|boost|unboost|status>` runs the s
 LXD recipes, joining a repo, what `status` shows, and the acceptance check to run on a real
 machine.
 
+## The parallel-hazard checker
+
+Branches worked in parallel can each be green and still break each other once both land: two
+migrations claiming one number, a submodule pointer moved backwards or sideways, generated output
+committed by force. The checker compares what the branch changed against its base:
+
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/parallel_hazards.py [--base REF] [--check NAME]...`
+
+- `migrations` — an added migration in a `migration_homes` folder may not reuse a number on the
+  base, sit at or below the highest number there when it was added, or share a number with another
+  file in the same change.
+- `submodules` — every submodule pointer the branch moves must move forward.
+- `never-commit` — no path listed in `never_commit_paths` may arrive in a commit.
+
+`--base` defaults to `origin/<default_branch>`; `--check` is repeatable and defaults to all three.
+Every run prints which lists it enforced. Exit 0 means every check passed, 1 a violation, 3
+`NO VERDICT` (the checker could not establish an answer: a missing base, a shallow history, an
+unreachable submodule commit), and 2 a usage or config error. It never passes on what it could not
+establish. [`docs/configuration.md`](docs/configuration.md) describes the keys it reads.
+
 ## License
 
 Licensed under the MIT License — see `LICENSE`. This plugin vendors skills from an
