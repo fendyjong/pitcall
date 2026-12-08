@@ -58,7 +58,8 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
 ## Rulings: the circuit
 
 - The circuit is the project as it stands; issues are the log of how it got there. A changed
-  truth replaces its line, never sits beside it. (docs/circuit.md)
+  truth replaces its line, never sits beside it; `retired.md` holds only the references of
+  replaced rulings, never what they ruled. (docs/circuit.md, #128)
 - It holds only what the code cannot say, one line per ruling ending with its source, and no
   status. (docs/circuit.md)
 - It is tracked on purpose, so it changes in the same pull request that changes the truth.
@@ -98,6 +99,17 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
   file. (#127)
 - `cites` never shows a complete answer it does not have: what it could not search it names
   on a `NOT SEARCHED` line, and it exits 1. (#127)
+- When the human changes a ruling, the session lists what cites it and shows them before it
+  writes anything; they may narrow the change or drop it. The spec sorts every citation in a
+  file into changes, stays and kept, and an open spec that rests on the old ruling is held
+  until it is approved again. (#128)
+- A reference replaced whole is listed in `retired.md` in the circuit folder, with the paths
+  allowed to keep it, and `circuit.py check` fails when any other tracked file cites it:
+  "1A", "2A". It is there because a branch already under way can bring an old citation
+  back. (#128)
+- The `retired.md` line is the work's last change. The old issue gets a `Replaced` comment
+  naming the issue that holds the new ruling when the change is approved, not when it
+  lands. (#128)
 
 ## How it is built
 

@@ -9,6 +9,7 @@ It lives in the project's repository, in the folder the config key `circuit_dir`
 
     circuit.md           the index, read in full
     sectors/<name>.md    one area each, read only when the work touches that area
+    retired.md           references that must no longer be cited; only there once a ruling was replaced
 
 It is tracked, so it changes in the same pull request that changes the truth and every
 linked worktree reads its own branch's copy.
@@ -16,7 +17,8 @@ linked worktree reads its own branch's copy.
 `check` keeps it readable at any project size. A sector the index does not list is never
 found by a reader who starts at the index; a listed sector that is not there sends a
 reader to nothing; and a file over its cap is one every session pays for in full, so it
-is split or pruned rather than left to grow.
+is split or pruned rather than left to grow. It also fails when a tracked file cites a
+reference that retired.md lists, outside the paths that entry keeps.
 
 `cites` reads the other way: given a reference as the project writes it (`#74`), it lists
 every circuit line, line of a tracked file and open issue that cites it, so the work that
@@ -47,6 +49,12 @@ NO_CIRCUIT = 3
 KEY = "circuit_dir"
 INDEX = "circuit.md"
 SECTORS = "sectors"
+RETIRED = "retired.md"
+
+#: - `<reference>` replaced by #<n>[, kept in `<path>`, `<path>`]
+RETIRED_ENTRY = re.compile(r"- `([^`]+)` replaced by #(\d+)((?:, kept in `[^`]+`(?:, `[^`]+`)*)?)")
+RETIRED_FORM = ("not a retired entry: write - `<reference>` replaced by #<n>, "
+                "optionally followed by: , kept in `<path>`")
 
 #: Lines, not bytes: a line is what a person prunes. The index is read by every session
 #: that starts on the project, a sector only by the work that touches it.
@@ -193,13 +201,14 @@ def _plural(count: int, word: str) -> str:
     return f"{count} {word}" if count == 1 else f"{count} {word}s"
 
 
-def grep(root: Path, word: str) -> list:
+def grep(root: Path, word: str, submodules: bool = True) -> list:
     """(path, line number, text) for each line of a tracked file holding `word`, in the
-    working tree and every checked-out submodule. Not run through `tracker.run`: exit 1
-    means no line, not a failure."""
-    result = subprocess.run(
-        ["git", "grep", "-n", "-I", "--null", "--recurse-submodules", "-F", "-e", word],
-        cwd=root, capture_output=True)
+    working tree and, unless `submodules` is false, every checked-out submodule. Not run
+    through `tracker.run`: exit 1 means no line, not a failure."""
+    command = ["git", "grep", "-n", "-I", "--null", "-F", "-e", word]
+    if submodules:
+        command.insert(5, "--recurse-submodules")
+    result = subprocess.run(command, cwd=root, capture_output=True)
     if result.returncode == 1:
         return []
     if result.returncode != 0:
@@ -211,6 +220,44 @@ def grep(root: Path, word: str) -> list:
             path, number, text = raw.split(b"\0", 2)
             found.append((path.decode("utf-8", "replace"), int(number),
                           text.decode("utf-8", "replace")))
+    return found
+
+
+def _kept(path: str, kept: list) -> bool:
+    return any(path == k.rstrip("/") or path.startswith(k.rstrip("/") + "/") for k in kept)
+
+
+def retired(root: Path, circuit: Path) -> list:
+    """Every reason `retired.md` fails `check`: a malformed entry, or a tracked file
+    outside an entry's kept paths that cites its reference. No `retired.md`, no git."""
+    path = circuit / RETIRED
+    if not path.is_file():
+        return []
+    found, entries = [], []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.startswith("- "):
+            continue
+        match = RETIRED_ENTRY.fullmatch(line.rstrip())
+        if match is None:
+            found.append(f"{path}:{number}: {RETIRED_FORM}")
+            continue
+        entries.append((match[1], match[2], re.findall(r"`([^`]+)`", match[3])))
+    try:
+        own = (path.resolve().relative_to(Path(root).resolve()).as_posix(),)
+    except ValueError:  # a circuit outside the checkout holds none of its lines
+        own = ()
+    for reference, replaced_by, kept in entries:
+        pattern = citation(reference)
+        try:
+            lines = grep(root, reference.split()[0], submodules=False)
+        except tracker.TrackerError as exc:
+            found.append(f"{RETIRED} could not be enforced: {exc}")
+            break
+        for cited, number, text in lines:
+            if cited in own or _kept(cited, kept) or not pattern.search(text):
+                continue
+            found.append(f"{cited}:{number}: cites '{reference}', which #{replaced_by} "
+                         f"replaced ({RETIRED})")
     return found
 
 
@@ -343,7 +390,8 @@ def main(argv=None, cfg=None, root=None, out=print, github=None):
     sub = ap.add_subparsers(dest="verb", required=True)
     sub.add_parser("where", help="print the circuit folder")
     sub.add_parser("init", help="write the starter files that are not there yet")
-    sub.add_parser("check", help="the index lists every sector and nothing is over its cap")
+    sub.add_parser("check", help="the index lists every sector, nothing is over its cap, "
+                   "and nothing cites a retired reference")
     cites_parser = sub.add_parser("cites", help="list everywhere a reference is cited")
     cites_parser.add_argument("reference", nargs="?")
     args = ap.parse_args(argv)
@@ -370,7 +418,7 @@ def main(argv=None, cfg=None, root=None, out=print, github=None):
         if github is None:
             github = functools.partial(gh_api, root)
         return cites(root, circuit, reference, github, out)
-    found = problems(circuit)
+    found = problems(circuit) + retired(root, circuit)
     for line in found:
         out(line)
     if not found:

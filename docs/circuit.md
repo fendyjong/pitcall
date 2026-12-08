@@ -21,6 +21,7 @@ A folder in the project's repository, named by the config key `circuit_dir`
 ```
 circuit.md           the index, read in full
 sectors/<name>.md    one area each, read only when the work touches that area
+retired.md           references that must no longer be cited; only there once a ruling was replaced
 ```
 
 `circuit.md` holds what the project is, its vocabulary, the rulings that hold across every
@@ -33,7 +34,8 @@ change is reviewed in that diff, and every linked worktree reads its own branch'
 ## What belongs in it
 
 - **Current truth only.** A statement that stopped being true is replaced. The new one is
-  never appended beside it; the history is in the issue.
+  never appended beside it; the history is in the issue. The one thing kept about a
+  replaced ruling is its reference, in `retired.md`, so that nothing cites it again.
 - **Only what the code cannot say:** what things are called, what was ruled, why the parts
   are arranged as they are. Not a copy of the schema or the API.
 - **One line per ruling, ending with its issue.** The reason lives in the issue.
@@ -71,7 +73,8 @@ It is split so that its cost does not grow with the project.
   not correct, as an introduced must-fix finding.
 - **`circuit.py check`** keeps it readable: the index lists every sector, every listed
   sector exists, and no file is over its cap (200 lines for the index, 400 for a sector).
-  A file at its cap is split or pruned.
+  A file at its cap is split or pruned. It also fails when a tracked file cites a
+  reference that `retired.md` lists.
 
 ## What rests on a decision
 
@@ -96,6 +99,40 @@ It searches the checkout it runs in and the open issues. Other branches and clos
 are not searched. A citation written as a link is found by asking for that form
 (`cites 'issues/74'`). One that a line break splits in two is not found; for a reference of
 several words, a closing line counts the lines that cite its first word without the rest.
+
+## When a decision changes
+
+Any ruling may be changed by the person who made it. What makes that safe is in three
+places:
+
+- **Before anything is written,** the session lists what cites the ruling with
+  `circuit.py cites` and shows it. Each citation in a file is sorted: it changes, it stays
+  (the same reference, another ruling), or it is kept (a file that is never edited again).
+  An open spec that rests on the old ruling is not built as it stands: it is brought to the
+  new ruling and approved again.
+- **On the work's branch,** the circuit line is replaced, and every place in the changes
+  list follows the new ruling and cites the new issue.
+- **Afterwards,** a reference that was replaced whole is listed in `retired.md`, beside
+  `circuit.md`:
+
+  ```markdown
+  - `#74` replaced by #200
+  - `#81` replaced by #203, kept in `migrations/`, `CHANGELOG.md`
+  ```
+
+  `circuit.py check` then fails, with one line per place, when a tracked file cites a
+  listed reference outside its kept paths (a path is kept when it equals one or lies under
+  it). `retired.md` itself is not searched, and neither are submodules: `check` gives the
+  same answer in every checkout. A line of `retired.md` that starts with `- ` and is not in
+  one of the two forms is itself a problem.
+
+A branch that was under way when the decision changed can bring the old citation back;
+with `check` in the project's CI, it cannot land. The old issue also gets a comment that
+starts `Replaced,` and names the issue holding the new ruling, from the day the change is
+approved. Until the work lands, the code and the circuit still follow the old ruling.
+
+A reference that still stands for other rulings is not retired: its citations are sorted
+in the spec, and nothing guards them afterwards.
 
 ## Commands
 

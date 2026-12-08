@@ -351,12 +351,16 @@ description of the project as it stands, so a spec written three issues later do
 a ruling nobody remembered. It is an index, `circuit.md`, read in full, and one file per area
 under `sectors/`, read only when the work touches that area.
 
+A ruling can be changed. The session first lists everything that cites it, the work changes
+all of it, and a reference replaced whole goes into `retired.md`, which `circuit.py check`
+enforces: see "When a decision changes" in [`docs/circuit.md`](docs/circuit.md).
+
 `/pitcall:circuit` starts one: it sets `circuit_dir` in the project's config, writes the starter
 files and fills them from what the project already records. The script underneath:
 
 ```
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py init     # starter files, never overwriting
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py check    # every sector listed, nothing over its size cap
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py check    # every sector listed, nothing over its size cap, no retired reference cited
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py cites '#74'   # everywhere a decision is cited
 ```
 

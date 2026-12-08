@@ -399,3 +399,106 @@ def test_the_config_reference_names_every_verb_that_reads_circuit_dir():
     row = next(line for line in (ROOT / "docs" / "configuration.md").read_text().splitlines()
                if line.startswith("| `circuit_dir` |"))
     assert "`scripts/circuit.py` (`where`, `init`, `check`, `cites`)" in row
+
+
+def retiring(tmp_path, entries, files):
+    """A committed repository whose circuit has `retired.md` holding `entries`."""
+    return repo(tmp_path, {**INDEX, "docs/circuit/sectors/team.md": "# team\n",
+                           "docs/circuit/retired.md": entries, **files})
+
+
+def check(root):
+    lines = []
+    return circuit.main(["check"], cfg=CFG, root=root, out=lines.append), lines
+
+
+def test_no_retired_md_runs_no_git_and_passes_outside_a_repository(tmp_path, monkeypatch):
+    made(tmp_path)
+    def no_git(*args, **kwargs):
+        raise AssertionError("check ran a command without a retired.md")
+    monkeypatch.setattr(circuit.subprocess, "run", no_git)
+    status, lines = run(["check"], tmp_path)
+    assert status == 0 and lines[0].startswith("circuit ok")
+
+
+def test_a_tracked_file_citing_a_retired_reference_is_a_problem(tmp_path):
+    root = retiring(tmp_path, "- `#74` replaced by #200\n", {"a.md": "x\nsee #74 here\n"})
+    status, lines = check(root)
+    assert status == 1
+    assert lines == ["a.md:2: cites '#74', which #200 replaced (retired.md)"]
+
+
+def test_kept_folder_and_kept_file_are_left_out_but_a_lookalike_folder_is_not(tmp_path):
+    root = retiring(
+        tmp_path,
+        "- `#74` replaced by #200, kept in `migrations/`, `CHANGELOG.md`\n",
+        {"migrations/0001.sql": "-- #74\n", "CHANGELOG.md": "#74\n",
+         "migrations-old/0001.sql": "-- #74\n"})
+    status, lines = check(root)
+    assert status == 1
+    assert lines == ["migrations-old/0001.sql:1: cites '#74', which #200 replaced (retired.md)"]
+
+
+def test_retired_md_citing_its_own_reference_is_not_a_problem(tmp_path):
+    root = retiring(tmp_path, "- `#74` replaced by #200\n", {})
+    status, lines = check(root)
+    assert status == 0 and lines[0].startswith("circuit ok")
+
+
+def test_a_circuit_sector_ending_with_a_retired_reference_is_a_problem(tmp_path):
+    root = retiring(tmp_path, "- `#15` replaced by #200\n",
+                    {"docs/circuit/sectors/team.md": SECTOR})
+    status, lines = check(root)
+    assert status == 1
+    assert ("docs/circuit/sectors/team.md:3: cites '#15', which #200 replaced (retired.md)"
+            in lines)
+
+
+def test_a_retired_reference_does_not_match_a_longer_number(tmp_path):
+    root = retiring(tmp_path, "- `#74` replaced by #200\n", {"a.md": "see #745\n"})
+    status, lines = check(root)
+    assert status == 0 and lines[0].startswith("circuit ok")
+
+
+def test_a_dash_line_in_neither_form_is_a_problem_and_other_lines_are_ignored(tmp_path):
+    root = retiring(
+        tmp_path,
+        "# Retired\n\nA paragraph about #74.\n\n- #74 replaced by #200\n", {})
+    status, lines = check(root)
+    home = root / "docs" / "circuit"
+    assert status == 1
+    assert lines == [
+        f"{home / 'retired.md'}:5: not a retired entry: write - `<reference>` replaced "
+        f"by #<n>, optionally followed by: , kept in `<path>`"]
+
+
+def test_a_checked_out_submodule_is_not_searched_by_check(tmp_path):
+    root = with_submodule(tmp_path)
+    (root / "docs/circuit/retired.md").write_text("- `#15` replaced by #200\n")
+    (root / "top.md").write_text("top\n")
+    (root / "docs/circuit/sectors").mkdir()
+    (root / "docs/circuit/sectors/team.md").write_text("# team\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "retire")
+    status, lines = check(root)
+    assert not any("inner.md" in line for line in lines)
+    assert status == 0, lines
+
+
+def test_an_entry_outside_a_repository_could_not_be_enforced(tmp_path):
+    home = made(tmp_path)
+    (home / "retired.md").write_text("- `#74` replaced by #200\n")
+    status, lines = run(["check"], tmp_path)
+    assert status == 1
+    assert len(lines) == 1 and lines[0].startswith("retired.md could not be enforced: ")
+
+
+def test_the_docs_say_check_finds_retired_references_and_leaves_them_to_a_person():
+    """Amendment 1 of #128: neither the README nor `/pitcall:circuit` describes `check`
+    as if it only looked at sectors and caps."""
+    readme = (ROOT / "README.md").read_text()
+    line = next(l for l in readme.splitlines() if "circuit.py check" in l and "#" in l)
+    assert "retired reference" in line
+    command = (ROOT / "commands" / "circuit.md").read_text()
+    exit_1 = command[command.index("- **Exit 1**"):command.index("- **Exit 3**")]
+    assert "retired.md" in exit_1 and "change no citation" in exit_1
