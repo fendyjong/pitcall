@@ -1515,7 +1515,8 @@ refuse rather than guess.
 `grid` pushes, opens the PR, appends its closing keyword and the `## Sweep`
 section, swaps the issue's `status_labels.ongoing` for `status_labels.in_review`,
 reports the closing keywords it did not add, and stops there. The issue is the
-one the branch names, and only once the PR body closes it. `finish` takes both labels off that issue once the PR has
+one the branch names, and only once the PR body closes it. `finish` takes both
+labels off that issue once the PR has
 landed, and never touches `status_labels.blocked`, which is someone else's to
 retract. The only block a run clears is the controller's own step after `finish`, on an
 owner-approved `full` fix (below). Every label step is soft and spoken: a missing number, an
