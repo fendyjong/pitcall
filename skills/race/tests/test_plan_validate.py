@@ -345,6 +345,22 @@ def test_migration_homes_as_a_string_exits_2(tmp_path):
     assert "migration_homes" in r.stderr
 
 
+def test_migration_homes_holding_a_non_string_exits_2(tmp_path):
+    plan = _plan(tmp_path, DUP)
+    _config(tmp_path, migration_homes=[1])
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 2
+    assert "migration_homes" in r.stderr
+
+
+def test_a_file_in_a_subfolder_of_a_home_is_not_checked(tmp_path):
+    body = _two_migrations("db/migrations/old/0042_a.sql", "db/migrations/old/0042_b.sql")
+    plan = _plan(tmp_path, body)
+    _config(tmp_path, migration_homes=["db/migrations"])
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+
+
 def test_a_config_that_is_not_json_exits_2(tmp_path):
     plan = _plan(tmp_path, DUP)
     (tmp_path / ".pitcall").mkdir()
