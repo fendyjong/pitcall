@@ -16,6 +16,16 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
 - A racer races one approved spec at a time, exactly as the director instructs; it never
   picks work or changes a spec. It is called racer, not driver, because a driver is already
   the per-task subagent. (#72, docs/team.md)
+- From a race's review #1 on, the racer repairs alone only what its branch broke. Every
+  `sweep` and `ask` item waits for the brainstormer's answer, and the racer sends its sorted
+  list as the paths of its ledger and report: "1A". (#120)
+- The brainstormer writes a race's spec amendment; a racer writes one only when no
+  brainstormer is running and the human answers it directly. The brainstormer answers an item
+  itself only from the project description, the circuit or an approved spec, names the
+  source and reports it in its next briefing; anything else, a blocked-issue `ask` and a
+  restart of the review chain are the human's. (#120)
+- A ruling that would weaken a security check, and a destructive action, are asked of the
+  human in the racer's own session; a relayed yes is not approval. (#120)
 - The human approves every spec except a follow-up the brainstormer approves under
   delegation, marked `approved by the brainstormer (delegated)`; delegation never chains
   and never settles drift or a sub-issue. (docs/team.md, commands/brainstormer.md)
