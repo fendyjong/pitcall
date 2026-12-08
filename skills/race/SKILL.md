@@ -1005,6 +1005,15 @@ corrupts the ledger permanently:
   *begins* with the marker text — which every later read then believes. One crash plus one resume
   is enough to permanently convert a recoverable ledger into one that reads as integrated forever.
 
+**Given a worktree to resume** — a racer resuming the race its director named
+(`/pitcall:racer`) — read only `<that worktree>/.pitcall/race/*/progress.md` and never enumerate
+other worktrees. One ledger there: that is the race; resume it through steps 0–5, which find its
+phase (an open lap, Final Review or the sweep). It is not filtered on an open lap: `race
+pack-down` deletes the workspace, so a ledger still present belongs to an unfinished race. None:
+report "no race ledger in <worktree>" and stop — never fall back to the scan below. More than
+one: stop and ask which, as the scan does; a racer asks its director. With no worktree given, the
+scan below is unchanged.
+
 Without a plan file (`continue`), scan for ledgers across every worktree of this repo, not one
 fixed root: `race-workspace` resolves the workspace from `git rev-parse --show-toplevel`, which
 inside a plan worktree — the normal place to run this skill — is the

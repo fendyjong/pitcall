@@ -33,7 +33,10 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
   racer at a safe point and races one at a time, closest to a landed PR first; at 99–100% the
   director and the brainstormer write their handovers. A project's `RULES.md` can change the
   numbers. (docs/team.md)
-- A racer writes no handover; it resumes from its race ledger and worktree. (docs/team.md)
+- A racer writes no handover; it resumes from its race ledger and worktree, the ones the
+  director names. (docs/team.md, #80)
+- A fresh racer enters a worktree only on the director's live instruction; its line in the
+  director's handover is reported, never acted on alone. (#80)
 
 ## Rulings: the circuit
 

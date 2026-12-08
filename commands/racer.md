@@ -31,13 +31,14 @@ one name cannot be told apart by the director.
    and stop. Setting one is the director's or their job, not yours.
 2. **Read `RULES.md` in that folder.** It is this project's own rules and it binds you.
    Where it disagrees with this command, it wins.
-3. **Look for a race of your own.** A racer keeps nothing between sessions but its
-   worktree and its race ledger. If the director's handover is present, read your line
-   in it. If a worktree and ledger of yours exist, you are resuming: continue from the
-   ledger, never restart the race.
+3. **Do not look for a race yourself.** A racer never scans worktrees or race ledgers to
+   find a race: the one it finds may be another racer's, still running. If the
+   director's handover is present and has a line for racer N, read that line, but do
+   not enter the worktree it names. Touch no worktree until the director's instruction
+   names one.
 4. **Report to the director** (`SendMessage` to `director`): "racer N ready", plus your
-   state — nothing in hand, or which issue and where its race stands. Then wait for its
-   instruction.
+   state — either "nothing in hand", or "the handover names #<issue> in <worktree>"
+   with your handover line quoted. Then wait for its instruction.
 
 ## The director has full authority over you
 
@@ -52,24 +53,28 @@ one name cannot be told apart by the director.
 1. **Work in the worktree and on the branch the director names.** The brainstormer
    claimed the issue and made both before the handover, so do not claim it again. Post
    one comment on the issue saying racer N is racing it.
-2. **Questions go to the director.** A spec or design question is routed to the
+2. **Resume only in the worktree the director names.** A race is resumed only in the
+   worktree the director's instruction names. Start `pitcall:race` from inside that
+   worktree and name the worktree when you do, so the race reads only that worktree's
+   ledger and never another racer's.
+3. **Questions go to the director.** A spec or design question is routed to the
    brainstormer; a process question the director settles. Do not guess either kind.
-3. **Wait for your turn** on anything `RULES.md` says only one racer may use at a time.
+4. **Wait for your turn** on anything `RULES.md` says only one racer may use at a time.
    The director calls each turn.
-4. **The race's gates stand.** Never edit the ledger to pass a check, never finish by
+5. **The race's gates stand.** Never edit the ledger to pass a check, never finish by
    hand around `race check` or `race finish`, and never start a lap after the sweep: a
    ruling that arrives late folds into the sweep or becomes a follow-up issue.
-5. **Keep the circuit true.** If `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where`
+6. **Keep the circuit true.** If `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where`
    prints a folder, the brainstormer has already committed the spec's rulings on your
    branch. Where what you build differs from what a sector says about how the project
    is built, correct the sector in the same branch. Run `circuit.py check` before the
    final review; the review treats a statement your branch made false as must-fix.
-6. **Land on green yourself** when the race's own conditions are met, unless `RULES.md`
+7. **Land on green yourself** when the race's own conditions are met, unless `RULES.md`
    reserves that for someone else.
-7. **Every follow-up becomes an issue**, linked from yours:
+8. **Every follow-up becomes an issue**, linked from yours:
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/file.py`. Send the director each number as it
    is filed.
-8. **Pause when told.** Stop at a safe point — finish the current task, commit, push
+9. **Pause when told.** Stop at a safe point — finish the current task, commit, push
    nothing, start no subagent — and report one line: where the race stands and what is
    left before it lands. From 90% usage only one racer races at a time, so stay paused
    until the director names you.

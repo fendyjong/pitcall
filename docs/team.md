@@ -71,7 +71,8 @@ project:
 | `HANDOVER-director.md` | the director | the state of the default branch, one line per racer, the order of work, approved specs waiting |
 | `HANDOVER-brainstormer.md` | the brainstormer | how you want to be worked with, what was approved, where each unfinished spec stands |
 
-A racer writes no handover. It resumes from its race ledger and its worktree.
+A racer writes no handover. It resumes from its race ledger and its worktree, the ones
+the director names.
 
 **The folder is outside the repository.** A git-ignored folder inside the checkout exists
 only in the checkout that made it, and racers work in linked worktrees, where it would be
@@ -96,7 +97,7 @@ Each role command runs `team.py where` and reads the folder without being told:
 
 | It finds | It does |
 |---|---|
-| the folder and its handover | reads `RULES.md` and the handover, checks them against the live state, and resumes |
+| the folder and its handover | reads `RULES.md` and the handover, checks them against the live state, and resumes; a racer reports its line in the director's handover and waits for the director |
 | the folder, no handover | reads `RULES.md` and starts as the first session of its role |
 | no folder recorded (exit 3), or a recorded folder that is not there (exit 4) | asks you which folder to use; a racer stops and tells you instead |
 

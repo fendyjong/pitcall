@@ -270,7 +270,8 @@ with you, and **racers** each take one spec to a landed pull request.
 ```
 
 Each command reads the project's team folder — its `RULES.md` and the last session's handover —
-and resumes from it. The folder is per project and lives outside the repository;
+and resumes from it, except that a racer reports its line in the director's handover and waits
+for the director. The folder is per project and lives outside the repository;
 `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/team.py set <folder>` records where it is on this machine.
 
 [`docs/team.md`](docs/team.md) covers how work moves between the three, the usage-budget rules,
