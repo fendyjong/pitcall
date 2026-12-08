@@ -30,6 +30,27 @@ until lxc exec "$name" -- true >/dev/null 2>&1; do
 done
 lxc exec "$name" -- cloud-init status --wait >/dev/null 2>&1 || true
 
+# First use only: check the container reaches the network before installing into it (#64). An
+# installed runner is not checked: cleanup.sh calls this script and must work with the network down.
+if ! lxc exec "$name" -- test -f /opt/pitcall-garage/installed >/dev/null 2>&1; then
+  i=0
+  until lxc exec "$name" -- timeout 10 bash -c ': </dev/tcp/api.github.com/443' >/dev/null 2>&1; do
+    i=$((i + 1))
+    if [ "$i" -ge 6 ]; then
+      cat >&2 <<MSG
+$name cannot reach api.github.com:443 from inside its container.
+If this host also runs Docker, Docker's FORWARD policy (DROP) is dropping the traffic of this
+runner's bridge ($net). Allow the garage's bridges, as root:
+  iptables -I DOCKER-USER -i pitcall-+ -j ACCEPT
+  iptables -I DOCKER-USER -o pitcall-+ -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+These rules are lost at reboot. docs/garage.md, "When something fails", says how to keep them.
+MSG
+      exit 1
+    fi
+    sleep 5
+  done
+fi
+
 # First use only: install Docker and the Actions runner. The marker makes this idempotent.
 lxc exec "$name" -- sh -s <<'EOF'
 set -eu

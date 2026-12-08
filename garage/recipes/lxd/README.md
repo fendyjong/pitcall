@@ -25,6 +25,28 @@ fixed port. With one Docker shared by all runners, and no cleanup, one job's con
 are still there when the next job starts. A network and a Docker daemon per runner, and
 `cleanup.sh` after every job, keep the jobs apart.
 
+## On a host that also runs Docker
+
+Docker sets the host's `FORWARD` policy to `DROP`, so the traffic of each runner's bridge
+(`pitcall-<runner>`) is dropped and the container cannot reach the internet. DNS still answers,
+because LXD serves it on the bridge itself, so the first `apt-get update` fails as if the package
+mirror were broken.
+
+Allow the garage's bridges, as root:
+
+```sh
+iptables -I DOCKER-USER -i pitcall-+ -j ACCEPT
+iptables -I DOCKER-USER -o pitcall-+ -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+```
+
+These rules are lost at reboot: make them permanent with the host's own means, for example a
+systemd unit ordered after `docker.service`. Where the host forwards IPv6, `ip6tables` takes the
+same two rules.
+
+`start.sh` checks a new runner's network before installing anything into it. When the container
+cannot reach `api.github.com:443` after 6 tries, 5 seconds apart, it stops and prints these
+commands. pitcall never changes the host's firewall itself.
+
 ## The JIT config stays off the command line
 
 `lxc exec --env NAME=value` puts the value on the command line, where anyone who can list
