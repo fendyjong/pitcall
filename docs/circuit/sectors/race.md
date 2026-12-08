@@ -41,6 +41,10 @@ format.
   example is fed through it by the tests, so the two cannot drift. (skills/race/SKILL.md)
 - `qualifying` is a script separate from `race`, because it judges a plan before any run or
   ledger exists. (#58)
+- `qualifying` checks migration numbers only in the folders a project lists in
+  `migration_homes`, and reads the number from a file name with the project's
+  `migration_number_pattern` (unset: the leading digits); the plugin holds no stack's naming
+  scheme. (#79)
 - The pit lane's lock, queue and guard files keep their `lane.*` names, so two plugin
   versions on one machine share one lock. (#58)
 - The pit lane takes a machine-wide mutex; waiting for it is scheduling, not a decision.

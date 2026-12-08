@@ -4,15 +4,34 @@ Every rule here reads a declared field. None interprets prose — that is the
 property that makes validation a gate rather than a second opinion.
 """
 
+import json
+import subprocess
 from pathlib import Path
 
 from conftest import run_script
 
+# The loader's required keys, as test_project_config.py's `_config` writes them.
+REQUIRED = {
+    "out_lap": None,
+    "validate": "true",
+    "default_branch": "main",
+    "required_check": "ci",
+}
 
-def _plan(tmp_path: Path, body: str) -> Path:
+
+def _plan(tmp_path: Path, body: str, git: bool = True) -> Path:
+    """The plan file, in a git checkout: `qualifying` reads that checkout's config."""
+    if git and not (tmp_path / ".git").exists():
+        subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     p = tmp_path / "plan.md"
     p.write_text(body)
     return p
+
+
+def _config(tmp_path: Path, **extra) -> None:
+    d = tmp_path / ".pitcall"
+    d.mkdir(exist_ok=True)
+    (d / "config.json").write_text(json.dumps({**REQUIRED, **extra}))
 
 
 VALID = """\
@@ -190,12 +209,22 @@ def test_task_declaring_no_files_fails(tmp_path):
     assert "no files" in r.stderr
 
 
+def _two_migrations(first: str, second: str) -> str:
+    """VALID with Task 1 creating `first` and Task 3 (lap 2) creating `second`."""
+    return VALID.replace("- Create: `app/one.py`", f"- Create: `{first}`").replace(
+        "- Modify: `app/one.py`", f"- Create: `{second}`"
+    )
+
+
+HOMES = ["db/migrations", "services/billing/db/migrations"]
+
+
 def test_duplicate_migration_number_in_one_home_fails(tmp_path):
     """Different paths, same number, different laps — rule 4 cannot see this."""
-    body = VALID.replace(
-        "- Create: `app/one.py`", "- Create: `db/migrations/0042_a.sql`"
-    ).replace("- Modify: `app/one.py`", "- Create: `db/migrations/0042_b.sql`")
-    r = run_script("qualifying", str(_plan(tmp_path, body)), cwd=tmp_path)
+    body = _two_migrations("db/migrations/0042_a.sql", "db/migrations/0042_b.sql")
+    plan = _plan(tmp_path, body)
+    _config(tmp_path, migration_homes=HOMES)
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
     assert r.returncode == 1
     assert "0042" in r.stderr
     assert "db/migrations" in r.stderr
@@ -203,14 +232,146 @@ def test_duplicate_migration_number_in_one_home_fails(tmp_path):
 
 def test_same_migration_number_in_different_homes_passes(tmp_path):
     """Separate migration homes are separate databases. 0042 in each is correct."""
-    body = VALID.replace(
-        "- Create: `app/one.py`", "- Create: `db/migrations/0042_a.sql`"
-    ).replace(
-        "- Modify: `app/one.py`",
-        "- Create: `services/billing/db/migrations/0042_b.sql`",
+    body = _two_migrations(
+        "db/migrations/0042_a.sql", "services/billing/db/migrations/0042_b.sql"
     )
-    r = run_script("qualifying", str(_plan(tmp_path, body)), cwd=tmp_path)
+    plan = _plan(tmp_path, body)
+    _config(tmp_path, migration_homes=HOMES)
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
     assert r.returncode == 0, r.stderr
+
+
+DUP = _two_migrations("db/migrations/0042_a.sql", "db/migrations/0042_b.sql")
+
+
+def test_no_config_file_means_no_migration_check(tmp_path):
+    r = run_script("qualifying", str(_plan(tmp_path, DUP)), cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+
+
+def test_migration_homes_absent_means_no_migration_check(tmp_path):
+    plan = _plan(tmp_path, DUP)
+    _config(tmp_path)
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+
+
+def test_migration_homes_empty_means_no_migration_check(tmp_path):
+    plan = _plan(tmp_path, DUP)
+    _config(tmp_path, migration_homes=[])
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+
+
+def test_a_home_with_a_trailing_slash_is_the_same_home(tmp_path):
+    plan = _plan(tmp_path, DUP)
+    _config(tmp_path, migration_homes=["db/migrations/"])
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 1
+    assert "0042" in r.stderr
+
+
+DATED = _two_migrations(
+    "db/migrations/2026_12_02_000047_a.php", "db/migrations/2026_12_02_000010_b.php"
+)
+DATED_PATTERN = r"\d{4}_\d{2}_\d{2}_\d{6}"
+
+
+def test_without_a_pattern_a_date_prefix_reads_as_the_leading_digits(tmp_path):
+    """The reported case: unset, the number is `2026`, and the message names the key."""
+    plan = _plan(tmp_path, DATED)
+    _config(tmp_path, migration_homes=["db/migrations"])
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 1
+    assert "2026" in r.stderr
+    assert "migration_number_pattern" in r.stderr
+
+
+def test_a_pattern_reads_the_whole_prefix_as_the_number(tmp_path):
+    plan = _plan(tmp_path, DATED)
+    _config(tmp_path, migration_homes=["db/migrations"], migration_number_pattern=DATED_PATTERN)
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+
+
+def test_a_pattern_still_catches_a_shared_whole_prefix(tmp_path):
+    body = _two_migrations(
+        "db/migrations/2026_12_02_000047_a.php", "db/migrations/2026_12_02_000047_b.php"
+    )
+    plan = _plan(tmp_path, body)
+    _config(tmp_path, migration_homes=["db/migrations"], migration_number_pattern=DATED_PATTERN)
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 1
+    assert "2026_12_02_000047" in r.stderr
+
+
+def test_a_file_the_pattern_does_not_match_is_skipped(tmp_path):
+    body = _two_migrations("db/migrations/README.md", "db/migrations/README.md")
+    plan = _plan(tmp_path, body)
+    _config(tmp_path, migration_homes=["db/migrations"])
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+
+
+def _bad_pattern(tmp_path, pattern):
+    plan = _plan(tmp_path, DUP)
+    _config(tmp_path, migration_homes=["db/migrations"], migration_number_pattern=pattern)
+    return run_script("qualifying", str(plan), cwd=tmp_path)
+
+
+def test_a_pattern_that_does_not_compile_exits_2(tmp_path):
+    r = _bad_pattern(tmp_path, "(")
+    assert r.returncode == 2
+    assert "migration_number_pattern" in r.stderr
+
+
+def test_an_empty_pattern_exits_2(tmp_path):
+    r = _bad_pattern(tmp_path, "")
+    assert r.returncode == 2
+    assert "migration_number_pattern" in r.stderr
+
+
+def test_a_non_string_pattern_exits_2(tmp_path):
+    r = _bad_pattern(tmp_path, 7)
+    assert r.returncode == 2
+    assert "migration_number_pattern" in r.stderr
+
+
+def test_migration_homes_as_a_string_exits_2(tmp_path):
+    plan = _plan(tmp_path, DUP)
+    _config(tmp_path, migration_homes="db/migrations")
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 2
+    assert "migration_homes" in r.stderr
+
+
+def test_migration_homes_holding_a_non_string_exits_2(tmp_path):
+    plan = _plan(tmp_path, DUP)
+    _config(tmp_path, migration_homes=[1])
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 2
+    assert "migration_homes" in r.stderr
+
+
+def test_a_file_in_a_subfolder_of_a_home_is_not_checked(tmp_path):
+    body = _two_migrations("db/migrations/old/0042_a.sql", "db/migrations/old/0042_b.sql")
+    plan = _plan(tmp_path, body)
+    _config(tmp_path, migration_homes=["db/migrations"])
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+
+
+def test_a_config_that_is_not_json_exits_2(tmp_path):
+    plan = _plan(tmp_path, DUP)
+    (tmp_path / ".pitcall").mkdir()
+    (tmp_path / ".pitcall" / "config.json").write_text("{not json")
+    r = run_script("qualifying", str(plan), cwd=tmp_path)
+    assert r.returncode == 2
+
+
+def test_outside_a_git_checkout_exits_2(tmp_path):
+    r = run_script("qualifying", str(_plan(tmp_path, VALID, git=False)), cwd=tmp_path)
+    assert r.returncode == 2
 
 
 def test_submodule_bump_collision_is_caught_by_path_disjointness(tmp_path):

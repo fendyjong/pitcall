@@ -19,6 +19,7 @@
   },
   "regenerated_paths": [],
   "migration_homes": [],
+  "migration_number_pattern": null,
   "refresh_commands": [],
   "outbound_allowlist": []
 }
