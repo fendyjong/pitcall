@@ -185,7 +185,10 @@ cuts `<branch_prefix><issue>-<slug>` from `default_branch` — refusing if the i
 already carries a live claim, or if more than one branch matches the issue and there
 is no way to tell which holds the work. `--session` records the caller's session URL
 in the comment, so a later run can recognise its own claim; `--take` reclaims a claim
-that reads stale. The label then follows the work: `race grid` swaps it for
+that reads stale. A claim that has expired but whose branch cannot be found is not
+stale: its activity could not be measured, so `enter` refuses it, `--take` included,
+until the branch is visible (`git fetch origin`) or a person deletes the claim
+comment. The label then follows the work: `race grid` swaps it for
 `status_labels.in_review` once the PR closes the issue, and `race finish` removes both
 once that PR lands.
 
