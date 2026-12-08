@@ -62,7 +62,8 @@ override it:
   bounded task's approval is as hard a gate as an architectural
   one. Its ending comes from the project's config, and your
   classification sentence names it (Bounded Endings, below):
-  **directly** writes no spec comment and no plan document; **through
+  **directly** writes no spec comment and no plan document, and finishes as
+  Finishing a Direct Change, below, sets out; **through
   the race** posts the approved design as the spec comment
   pitcall:race plans from.
 - **Architectural** — new projects, new subsystems, changes that
@@ -117,8 +118,9 @@ downgrade, and nothing downgrades.
 
 After your human partner approves the short design:
 
-- **Directly** — implement through the normal development workflow (TDD
-  applies). No spec comment, no plan document.
+- **Directly** — follow Finishing a Direct Change, below: implement test
+  first, then review, PR, pit lane, merge and clean-up. No spec comment,
+  no plan document.
 - **Through race:**
   1. Make sure the work issue exists, is claimed, and is checked out. If
      the task has no work issue, create one — `gh issue create` with no
@@ -150,6 +152,107 @@ After your human partner approves the short design:
   3. Invoke pitcall:race. No `spec-review` pass is
      required — the design is short and already approved — though your
      human partner may still ask for one.
+
+## Finishing a Direct Change
+
+A direct change finishes like a race: a full-branch review, a PR, the pit lane, the merge and
+the clean-up. Only the plan, the laps and the ledger are skipped.
+
+**Before you present the short design, check that the project is set up for the finish:**
+
+```bash
+${CLAUDE_PLUGIN_ROOT}/skills/race/scripts/project-config --scalar branch_prefix
+${CLAUDE_PLUGIN_ROOT}/skills/race/scripts/project-config --scalar worktree_dir
+```
+
+- **Both exit 0** → the short design ends with: *"After the work: a full-branch review and a
+  PR, which I merge once the pit lane passes and `<required_check>` is green; then I clean up."*
+  Your human partner's yes to that design is the approval of the merge. Do not ask again.
+- **Either fails** → the short design ends with: *"This project is not set up for pitcall's
+  finish (`<what the command printed>`), so this change ends at the commit. `/pitcall:setup`
+  sets it up."* After approval, implement and commit, and stop there: none of the steps below.
+
+**After approval, in a project that is set up:**
+
+1. **The work issue exists, is claimed, and is checked out** — step 1 of the through-race
+   ending, above, word for word. Everything below runs from that worktree.
+2. **Save the approved design**, verbatim, as `design.md` in the workspace this prints:
+
+   ```bash
+   ${CLAUDE_PLUGIN_ROOT}/skills/race/scripts/race-workspace --direct
+   ```
+
+   It is what the reviewer holds the branch against.
+3. **Implement**, test first, and commit on the claimed branch.
+4. **Full-branch review #1.** Build the package, and list the open issues into the workspace:
+
+   ```bash
+   git fetch --no-tags origin <default_branch>
+   MERGE_BASE=$(git merge-base origin/<default_branch> HEAD)
+   ${CLAUDE_PLUGIN_ROOT}/skills/race/scripts/review-package --direct "$MERGE_BASE" HEAD
+   gh issue list --state open --limit 500 --json number,title,labels > <workspace>/open-issues.json
+   ```
+
+   Dispatch `${CLAUDE_PLUGIN_ROOT}/skills/race/final-reviewer-prompt.md` on the most capable
+   available model, not the session default. Fill its placeholders:
+
+   | Placeholder | Value |
+   |---|---|
+   | `[DESCRIPTION]` | one or two sentences on what the branch changed |
+   | `[PLAN_OR_REQUIREMENTS]` | the path of `design.md` |
+   | `[REVIEW_NUMBER]` | `1` |
+   | `[MERGE_BASE]`, `[SINCE_SHA]` | `$MERGE_BASE` |
+   | `[REVIEWED_SHA]` | `git rev-parse HEAD` |
+   | `[REVIEW_PACKAGE]` | the path `review-package` printed |
+   | `[REPORT_FILE]` | `<workspace>/final-review-1.md` |
+   | `[OPEN_ISSUES_FILE]` | `<workspace>/open-issues.json` |
+   | `[SPEC_ISSUE]` | the work issue's number |
+   | `[CLAIM_LABELS]` | the config's `status_labels.ongoing` and `status_labels.in_review`, whichever are set, or `none` |
+   | `[BLOCKED_LABEL]` | the config's `status_labels.blocked`, or `none` |
+   | `[CIRCUIT_DIR]` | what `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where` printed, or `none` when it exited 3 |
+   | `[SWEEP_LINES]`, `[PRIOR_FINDINGS]`, `[WHOLE_BRANCH_PACKAGE]` | `none` |
+
+5. **Act on every item by its route:**
+
+   | Route | In a direct change |
+   |---|---|
+   | `must-fix` | fix it on the branch, failing test first |
+   | `sweep`, tagged `introduced` | fix it on the branch, failing test first |
+   | `sweep` or `ask`, tagged `pre-existing` | not fixed here: handled as `issue` |
+   | `ask`, tagged `introduced` | ask your human partner once, every such item in one message; fix on their answer, or "not now" makes it `note` |
+   | `issue` | file it with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/file.py "<title>" --body-file <path>`, unless it names a duplicate `#N` |
+   | `note` | list it in your final message |
+
+6. **Anything that changed the branch needs another full-branch review** — after a fix, and
+   after the default branch is merged in. From review #2 on, rewrite `open-issues.json` and
+   fill the table again with: `[REVIEW_NUMBER]` and `[REPORT_FILE]` counted on;
+   `[SINCE_SHA]` the previous review's `Reviewed:` sha; `[REVIEW_PACKAGE]` from
+   `review-package --direct <Since> HEAD`; `[WHOLE_BRANCH_PACKAGE]` from a fresh
+   `review-package --direct "$MERGE_BASE" HEAD`; `[PRIOR_FINDINGS]` the previous review's
+   `must-fix` items. Its routes are `must-fix`, `issue` and `note` only. **Review #3 with a
+   `must-fix` still open: stop and ask**, handing over the findings and every report. Never
+   rebase a reviewed branch; bring it up to date by merging the default branch in.
+7. **Finish**, once the last review is `CLEAN` at `HEAD`:
+
+   ```bash
+   ${CLAUDE_PLUGIN_ROOT}/skills/race/scripts/race check --direct
+   ${CLAUDE_PLUGIN_ROOT}/skills/race/scripts/race grid --direct
+   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pit.py lane --session <session-name>
+   ${CLAUDE_PLUGIN_ROOT}/skills/race/scripts/race finish --direct
+   ${CLAUDE_PLUGIN_ROOT}/skills/race/scripts/race pack-down --direct
+   ```
+
+   Then leave the worktree and run the command `pack-down` printed, which removes the
+   worktree and the local branch. Your final message lists the issues filed, the duplicates
+   seen and the notes.
+
+**Where the finish stops short.** If `race finish` refuses — no pit pass because the project's
+`validate` is `null`, the check not green, the branch behind — say what it printed and stop at
+the open PR. Never merge another way. If the harness refuses the merge, say so and stop at the
+open PR. If the project's own instructions name who merges, stop after the pit lane and hand
+the PR to them. Whenever you stop at an open PR, say what is left once it merges:
+`race pack-down --direct`, the command it prints, and the issue's status label, which only
+`race finish` clears.
 
 ## Anti-Pattern: "Too Simple To Need Approval"
 
@@ -200,9 +303,9 @@ your path and complete them in order.
 **Bounded:**
 1. **Explore project context** — check files, docs, recent commits
 2. **Ask clarifying questions** — one at a time, the ones that matter
-3. **Present short design in chat** — approach, files touched, testing, and the ending (Bounded Endings, above)
+3. **Present short design in chat** — approach, files touched, testing, and the ending (Bounded Endings, above), and for a direct ending the finish line that section gives
 4. **Get approval** — STOP and wait for an explicit yes; presenting the design and starting in the same breath is skipping the gate
-5. **Take the ending** — **directly**: implement through the normal development workflow (TDD applies), with no spec comment and no plan document; **through race**: make sure the work issue exists and is claimed (created if there is none), adopt its branch in a worktree, post the approved design as the spec comment, and invoke pitcall:race
+5. **Take the ending** — **directly**: follow Finishing a Direct Change — no spec comment and no plan document, and the same finish as a race; **through race**: make sure the work issue exists and is claimed (created if there is none), adopt its branch in a worktree, post the approved design as the spec comment, and invoke pitcall:race
 
 **Architectural:**
 1. **Explore project context** — check files, docs, recent commits
@@ -231,7 +334,8 @@ digraph brainstorming {
     "Present short design in chat" [shape=box];
     "Human approves?" [shape=diamond];
     "Investigate; report recommendation" [shape=doublecircle];
-    "Implement via normal workflow (no plan doc)" [shape=doublecircle];
+    "Implement via normal workflow (no plan doc)" [shape=box];
+    "Finish the direct change" [shape=doublecircle];
     "Post the design as the spec comment" [shape=box];
     "Explore project context" [shape=box];
     "Ask clarifying questions" [shape=box];
@@ -253,6 +357,7 @@ digraph brainstorming {
     "Present short design in chat" -> "Human approves?";
     "Human approves?" -> "Investigate; report recommendation" [label="spike: yes"];
     "Human approves?" -> "Implement via normal workflow (no plan doc)" [label="bounded: yes, directly"];
+    "Implement via normal workflow (no plan doc)" -> "Finish the direct change";
     "Human approves?" -> "Post the design as the spec comment" [label="bounded: yes, through race"];
     "Post the design as the spec comment" -> "Invoke race";
     "Hidden complexity? Upgrade path" -> "Classify: spike / bounded / architectural";
@@ -279,14 +384,13 @@ digraph brainstorming {
 ```
 
 **Terminal states are path-bound.** Architectural: the ONLY skill you
-invoke after brainstorming is pitcall:race — never
-frontend-design, mcp-builder, or any other implementation skill.
-Bounded: after approval, either implementation proceeds directly
-through the normal development workflow, with no spec comment and no
-plan document, or — through race — the approved design is posted as the
-spec comment and the only skill you invoke is
-pitcall:race. Spike: the terminal state is a
-reported recommendation.
+invoke after brainstorming is pitcall:race — never frontend-design,
+mcp-builder, or any other implementation skill. Bounded: after approval,
+either implementation proceeds directly through the normal development
+workflow, with no spec comment and no plan document, and ends as
+Finishing a Direct Change sets out, or — through race — the approved
+design is posted as the spec comment and the only skill you invoke is
+pitcall:race. Spike: the terminal state is a reported recommendation.
 
 ## The Process
 
