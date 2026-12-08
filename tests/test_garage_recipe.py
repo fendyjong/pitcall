@@ -263,7 +263,7 @@ def test_a_recipe_script_parses(script):
 
 FAKE_TOOL = """#!/bin/sh
 printf '%s\\n' "$@" >> "$FAKE_LOG"
-printf -- '--\\n' >> "$FAKE_LOG"
+printf 'END-OF-CALL\\n' >> "$FAKE_LOG"
 printf '%s\\n' "${ACTIONS_RUNNER_INPUT_JITCONFIG:-}" >> "$FAKE_ENV"
 [ -z "${FAKE_DUMP:-}" ] || env > "$FAKE_DUMP"
 case "$*" in
@@ -275,6 +275,8 @@ case "$*" in
     [ -z "${FAKE_STATUS:-}" ] || echo "$label $FAKE_STATUS"
     exit "${FAKE_MISSING:-0}" ;;
   "stop --timeout"*) exit "${FAKE_STOP_FAILS:-0}" ;;
+  "exec "*" -- test -f /opt/pitcall-garage/installed") exit "${FAKE_NOT_INSTALLED:-0}" ;;
+  "exec "*" -- timeout 10 bash -c "*) exit "${FAKE_OFFLINE:-0}" ;;
 esac
 cat >> "$FAKE_STDIN"
 """
@@ -301,7 +303,7 @@ def logged_argv(tmp_path):
 
 
 def recorded_calls(tmp_path):
-    return [c for c in (tmp_path / "argv").read_text().split("--\n") if c]
+    return [c for c in (tmp_path / "argv").read_text().split("END-OF-CALL\n") if c]
 
 
 def test_the_docker_job_names_its_variables_and_never_their_values(tmp_path):
@@ -482,3 +484,59 @@ def test_the_docker_job_carries_a_repo_value_named_like_a_script_variable_intact
                 if "=" in line)
     assert {key: seen.get(key) for key in CLASHING} == CLASHING  # what `docker exec -e` reads
     assert "pitcall-garage-r1" in logged_argv(tmp_path)
+
+
+# --- the LXD network check (#64) -----------------------------------------------------------------
+
+INSTALLED_CALL = "exec\npitcall-garage-r1\n--\ntest\n-f\n/opt/pitcall-garage/installed\n"
+CHECK_CALL = "exec\npitcall-garage-r1\n--\ntimeout\n10\nbash\n-c\n: </dev/tcp/api.github.com/443\n"
+INSTALL_CALL = "exec\npitcall-garage-r1\n--\nsh\n-s\n"
+NO_NETWORK = """\
+pitcall-garage-r1 cannot reach api.github.com:443 from inside its container.
+If this host also runs Docker, Docker's FORWARD policy (DROP) is dropping the traffic of this
+runner's bridge (pitcall-r1). Allow the garage's bridges, as root:
+  iptables -I DOCKER-USER -i pitcall-+ -j ACCEPT
+  iptables -I DOCKER-USER -o pitcall-+ -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+These rules are lost at reboot. docs/garage.md, "When something fails", says how to keep them.
+"""
+
+
+def recording_sleep(tmp_path):
+    """A `sleep` first on the fake tools' PATH that returns at once and records its argument."""
+    fake = tmp_path / "bin" / "sleep"
+    fake.write_text(f'#!/bin/sh\necho "$1" >> "{tmp_path}/sleeps"\n')
+    fake.chmod(0o755)
+    return tmp_path / "sleeps"
+
+
+def test_the_lxd_start_checks_a_new_runners_network_before_installing(tmp_path):
+    env = fake_tools(tmp_path, FAKE_STATUS="RUNNING", FAKE_NOT_INSTALLED="1")
+    result = run_recipe("lxd", "start", [], env)
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+    calls = recorded_calls(tmp_path)
+    assert calls.count(CHECK_CALL) == 1
+    assert calls.index(INSTALLED_CALL) < calls.index(CHECK_CALL) < calls.index(INSTALL_CALL)
+    assert (tmp_path / "stdin").read_text() == heredoc(RECIPES / "lxd" / "start.sh")
+
+
+def test_the_lxd_start_stops_with_the_firewall_commands_when_a_new_runner_has_no_network(tmp_path):
+    env = fake_tools(tmp_path, FAKE_STATUS="RUNNING", FAKE_NOT_INSTALLED="1", FAKE_OFFLINE="1")
+    sleeps = recording_sleep(tmp_path)
+    result = run_recipe("lxd", "start", [], env)
+    assert result.returncode == 1
+    assert NO_NETWORK in result.stderr
+    calls = recorded_calls(tmp_path)
+    assert calls.count(CHECK_CALL) == 6
+    assert sleeps.read_text().splitlines() == ["5"] * 5
+    assert INSTALL_CALL not in calls
+
+
+def test_the_lxd_start_never_checks_an_installed_runners_network(tmp_path):
+    env = fake_tools(tmp_path, FAKE_STATUS="RUNNING", FAKE_OFFLINE="1")
+    result = run_recipe("lxd", "start", [], env)
+    assert result.returncode == 0, result.stderr
+    calls = recorded_calls(tmp_path)
+    assert INSTALLED_CALL in calls
+    assert CHECK_CALL not in calls
+    assert INSTALL_CALL in calls
