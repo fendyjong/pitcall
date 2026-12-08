@@ -1,21 +1,21 @@
 ---
-description: Write .pitcall/config.json by executing this plugin's own configuration reference, key by key, proposing an evidence-backed value for each key this project justifies
+description: Write .pitcall/config.json by executing this plugin's own configuration reference, key by key, proposing an evidence-backed value for each key this project justifies, and write the pitcall block into the project's CLAUDE.md
 argument-hint: [--force]
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash(git rev-parse:*), Bash(git symbolic-ref:*), Bash(rm:*), Bash(gh pr list:*), Bash(gh api repos/*/milestones), Bash(test -f:*)
 ---
 
-Configure this project for the plugin by writing `.pitcall/config.json`. This command
-carries no opinion of its own about what any key means — `${CLAUDE_PLUGIN_ROOT}/docs/configuration.md`
-is the one place that is written down, and this command's whole job is to **execute that
-file**, never to restate it. Where this command's text and
-`${CLAUDE_PLUGIN_ROOT}/docs/configuration.md` disagree about a key's meaning, the doc is
-right and this file is the one that's wrong.
+Configure this project for the plugin by writing `.pitcall/config.json`, and by writing a
+short pitcall block into its root `CLAUDE.md` (Step 11). This command carries no opinion of
+its own about what any key means — `${CLAUDE_PLUGIN_ROOT}/docs/configuration.md` is the one
+place that is written down, and this command's whole job is to **execute that file**, never
+to restate it. Where this command's text and `${CLAUDE_PLUGIN_ROOT}/docs/configuration.md`
+disagree about a key's meaning, the doc is right and this file is the one that's wrong.
 
 This command executes with its **current directory set to the project being configured**,
 never to this plugin's own checkout — `${CLAUDE_PLUGIN_ROOT}` is the one spelling that
 resolves to this plugin's own installed directory regardless of where it was installed or
 which project it is configuring. Every other path this command names (e.g. `.pitcall/config.json`,
-`pitcall.config.json`, `.gitignore`) is deliberately bare, because those are meant to resolve
+`pitcall.config.json`, `.gitignore`, `CLAUDE.md`) is deliberately bare, because those are meant to resolve
 in the project being configured — only the reference to this plugin's own doc needs the
 qualifier.
 
@@ -34,15 +34,18 @@ Step 1 branches on.
 places a config can exist: `.pitcall/config.json` and the legacy root `pitcall.config.json`.
 Resolve the checkout root with `git rev-parse --show-toplevel` and check both paths under it.
 
-If either exists and `--force` is **not** in `$ARGUMENTS`: stop here. Report which path you
-found, and what passing `--force` would do to it — overwrite it in place if it is already
-`.pitcall/config.json`, or migrate it (Step 8) if it is the legacy `pitcall.config.json`. Do
-not read further, do not touch `.gitignore`, do not write anything.
+If either exists and `--force` is **not** in `$ARGUMENTS`: skip Steps 2 to 10. Report which
+path you found, and what passing `--force` would do to it — overwrite it in place if it is
+already `.pitcall/config.json`, or migrate it (Step 8) if it is the legacy
+`pitcall.config.json`. Skip to Step 11: do not touch the config or `.gitignore`, and make none
+of the offers of Steps 9 and 10.
 
 If `--force` is present, continue. Remember which path was found, and whether it was the
 legacy `pitcall.config.json` — Step 8 needs both facts, because overwriting the legacy file
 in place is not an option: only `.pitcall/config.json` is ever written, so a legacy config
 found here is migrated, not overwritten.
+
+With `--force`, or with no config at either path, every step runs as written and then Step 11.
 
 ---
 
@@ -206,6 +209,48 @@ machine, so it is not a key of the project's config.
 
 ---
 
+# Step 11 — Write the pitcall block into `CLAUDE.md`
+
+This step works on `CLAUDE.md` at the checkout root (`git rev-parse --show-toplevel`), and
+never on any other file.
+
+| `CLAUDE.md` at the root | Without `--force` | With `--force` |
+|---|---|---|
+| does not exist | create it, holding the block alone | the same |
+| exists, with neither marker | append a blank line and the block at the end; change nothing above | the same |
+| exists, with exactly one begin marker followed by exactly one end marker | change nothing | replace everything from the begin marker through the end marker with the block; change nothing outside |
+| exists, with markers in any other shape (one without the other, the end first, more than one of either) | change nothing, and report what was found | the same |
+
+A marker counts only when it is a whole line. Never reformat, reorder or trim text outside
+the markers, and never repair malformed markers. If `CLAUDE.md` is a symlink, or cannot be
+written, change nothing, report it, and finish the rest of the output; a config written earlier
+in this run stays. Do not commit the file: committing it is the project's.
+
+**The block**, written exactly as below:
+
+```markdown
+<!-- pitcall-begin -->
+## pitcall
+
+This project is worked with the pitcall plugin. Its settings are in `.pitcall/config.json`.
+
+- **Before any change to behaviour**, use the skill `pitcall:brainstorming`. It decides how much
+  process the change needs and ends with your human partner's approval.
+- **Before a spec is approved**, run `/pitcall:spec-review <issue>`.
+- **An approved spec** is built with the skill `pitcall:race`: plan, laps, reviews, pit lane,
+  merge, clean-up.
+- **Work is tracked as GitHub issues.** Claim an issue before working on it and file every
+  follow-up as an issue; those two skills say when and with which command.
+- **A team of sessions** starts with `/pitcall:director`, `/pitcall:brainstormer` and
+  `/pitcall:racer`.
+
+`/pitcall:setup` wrote this block and `/pitcall:setup --force` rewrites it. Text outside the
+markers is yours.
+<!-- pitcall-end -->
+```
+
+---
+
 # Output
 
 Report, in this order:
@@ -224,6 +269,9 @@ Report, in this order:
 
 7. If Step 10 set a team folder: the folder, and that its `RULES.md` is a starter file to
    fill in. If one already existed, name it. If the offer was declined, nothing.
+8. What Step 11 did to `CLAUDE.md`: created it, appended the block, rewrote the block, left an
+   existing block alone (and that `--force` rewrites it), or changed nothing because the markers
+   were malformed, naming what was found.
 
-If Step 1 stopped the command, report only that: which config exists, and that `--force`
-would migrate or overwrite it (per Step 1's distinction).
+If Step 1 found a config without `--force`, report which config exists and that `--force`
+would migrate or overwrite it (per Step 1's distinction), and then item 8.
