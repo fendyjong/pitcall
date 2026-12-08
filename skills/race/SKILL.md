@@ -1604,7 +1604,10 @@ arrived in 2.96) makes `finish` refuse rather than merge unguarded — a guard
 that is silently absent looks exactly like a guard that passed.
 
 **A PR that is `BEHIND` its base, or that has conflicts (`DIRTY`), is
-refused** — checked before the wait and again on every poll. Merging a `BEHIND`
+refused** — `BEHIND` is measured by the script itself, with git against a
+freshly fetched base, before the wait and again just before the merge, so it
+holds in a project with no up-to-date rule; GitHub's own `BEHIND` and `DIRTY`
+answers are also read before the wait and on every poll. Merging a `BEHIND`
 one produces a merge commit combining two states nothing validated, the
 migration-number hazard described below; a `DIRTY` one GitHub will not merge at
 all, so waiting on it only spends the bound to arrive at the same answer.
@@ -1624,7 +1627,10 @@ the first answer is `UNKNOWN` — but **a PR whose checks are already green can
 still be merged with neither read having seen a computed value**, because the
 poll loop may run only once and see `UNKNOWN` too. Branch protection is what
 makes this airtight. This step narrows the window; it does not replace it, and
-nothing here can observe whether a project has that protection enabled.
+nothing here can observe whether a project has that protection enabled. The git
+measurement narrows this to the seconds between its last check and the merge
+call; a base that moves inside them is closed only by a protection rule that
+requires branches to be up to date.
 
 **A rejected push is not a force-push cue.** It means the remote moved:
 investigate what landed there. Force-pushing a shared branch destroys whatever

@@ -491,6 +491,12 @@ case "$*" in
     # The rollup answers about THAT commit, which is the trap -- a green
     # signal describing a commit no pit pass covers.
     [ -f "$GH_DIR/head-at-$n" ] && cp "$GH_DIR/head-at-$n" "$GH_DIR/current_head"
+    # The base moving mid-wait: from poll N on, origin's base has a commit the
+    # PR's head does not contain, while GitHub still answers CLEAN -- what a
+    # repository with no up-to-date rule reports (#95).
+    if [ -f "$GH_DIR/base-moves-at-$n" ]; then
+      git -C "$(cat "$GH_DIR/base-moves-at-$n")" push -q origin "HEAD:$GH_BASE"
+    fi
     if [ -f "$GH_DIR/checks-$n.json" ]; then
       cat "$GH_DIR/checks-$n.json"
     else
@@ -922,13 +928,14 @@ def test_a_pit_pass_symlinked_from_another_commits_pit_pass_is_refused(run, gh):
 
 
 def test_a_pr_behind_its_base_is_refused_before_any_wait(run, gh):
-    """Branch protection is not observable from here, so it is not relied on.
+    """GitHub's own BEHIND answer is refused before any wait.
 
     Merging a branch whose base has moved produces a merge commit combining two
     states nothing validated — the migration-number hazard this skill's own
-    documentation describes. Delegating that to `require branches to be up to
-    date` is defensible right up until the project has not enabled it, and
-    nothing here can tell.
+    documentation describes. This test covers GitHub's answer; the measurement
+    `finish` makes itself with git, which holds where no up-to-date rule is
+    enabled, is covered by the tests after
+    `test_a_base_that_moves_during_the_wait_is_refused_not_merged` (#95).
     """
     write_pit_pass(run, gh["head"])
     set_pr_head(gh, gh["head"], merge_state="BEHIND")
@@ -970,6 +977,73 @@ def test_a_base_that_moves_during_the_wait_is_refused_not_merged(run, gh):
 # steering the script, and one is about a guard that is quieter in production
 # than it looks in a test.
 # ---------------------------------------------------------------------------
+
+
+def clone_with_a_new_base_commit(tmp_path, run):
+    """A second clone holding one commit on master the plan branch lacks.
+
+    Pushing it is left to the caller, so a test chooses WHEN origin's base
+    moves: before `finish` starts, or during its wait.
+    """
+    other = tmp_path / "elsewhere"
+    git("clone", "-q", str(run["origin"]), str(other), cwd=tmp_path)
+    (other / "landed.txt").write_text("landed elsewhere\n")
+    commit(other, "landed on master elsewhere")
+    return other
+
+
+def test_a_pr_behind_its_base_is_refused_even_when_github_says_clean(tmp_path, run, gh):
+    """GitHub answers BEHIND only where the base requires up-to-date branches.
+
+    Without that rule it answers CLEAN, and a branch missing the base lands:
+    PR #92 did, one minute after PR #91, both at the same version (#95). So
+    `finish` measures it itself, with git.
+    """
+    write_pit_pass(run, gh["head"])
+    other = clone_with_a_new_base_commit(tmp_path, run)
+    git("push", "-q", "origin", "master", cwd=other)
+
+    r = race(run["plan_wt"], "finish", PLAN, env=gh["env"])
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "is BEHIND master" in r.stderr
+    assert "measured here with git" in r.stderr
+    assert "never rebase" in r.stderr
+    assert merges(gh) == []
+    assert not [c for c in calls(gh) if "statusCheckRollup" in c], \
+        "a branch that cannot merge should not be waited on"
+
+
+def test_a_base_that_moves_during_the_wait_is_measured_before_the_merge(tmp_path, run, gh):
+    """The base moves while the check runs, and GitHub never says BEHIND.
+
+    The poll reads GitHub's answer only, so the measurement right before the
+    merge call is what catches this.
+    """
+    write_pit_pass(run, gh["head"])
+    other = clone_with_a_new_base_commit(tmp_path, run)
+    (gh["dir"] / "base-moves-at-1").write_text(str(other))
+    (gh["dir"] / "checks-1.json").write_text(rollup(("ci", "IN_PROGRESS", None)))
+    (gh["dir"] / "checks-2.json").write_text(rollup(("ci", "COMPLETED", "SUCCESS")))
+    env = {**gh["env"], "WDD_CHECK_TIMEOUT": "30"}
+
+    r = race(run["plan_wt"], "finish", PLAN, env=env)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "is BEHIND master" in r.stderr
+    assert merges(gh) == []
+    # It waited first: the refusal came from the second measurement.
+    assert len([c for c in calls(gh) if "statusCheckRollup" in c]) == 2
+
+
+def test_an_unmeasurable_base_refuses_rather_than_merging(tmp_path, run, gh):
+    """An unmeasured state is never a clean one."""
+    write_pit_pass(run, gh["head"])
+    git("remote", "set-url", "origin", str(tmp_path / "gone.git"), cwd=run["plan_wt"])
+
+    r = race(run["plan_wt"], "finish", PLAN, env=gh["env"])
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "could not tell whether PR #7 contains master" in r.stderr
+    assert "git fetch --no-tags --quiet origin master" in r.stderr
+    assert merges(gh) == []
 
 
 def test_a_pit_pass_sha_made_of_newlines_refuses_diagnosably(run, gh):

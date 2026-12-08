@@ -19,6 +19,9 @@ format.
   not pause to check in between tasks or laps. (skills/race/SKILL.md)
 - A merge needs no human permission because `race finish` is bound by a pit pass pinned to the
   exact commit, which is stronger evidence than asking. (skills/race/SKILL.md)
+- `race finish` refuses a PR whose head does not contain the freshly fetched base, measured
+  with git, so the refusal holds in a project with no up-to-date rule; the remedy is to merge
+  the base in, never rebase. (#95)
 - A project that must not be reached unattended says so in its own config (`validate`,
   `outbound_allowlist`), where it shows in a diff, not in a habit of asking.
   (skills/race/SKILL.md, README.md)
