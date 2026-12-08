@@ -1,8 +1,9 @@
 """The prototype skill's templates take their look only from theme.css and stay small (#115)."""
 
 import re
-import subprocess
 from pathlib import Path
+
+from _git_paths import git_paths
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "skills" / "prototype" / "templates"
@@ -89,13 +90,10 @@ def test_the_skill_stays_small():
 
 def test_the_visual_companion_is_gone():
     assert not (ROOT / "skills" / "brainstorming" / "scripts").exists()
-    listed = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True
-    ).stdout.decode()
     me = Path(__file__).resolve().relative_to(ROOT).as_posix()
-    for rel in listed.split("\0"):
+    for rel in git_paths(ROOT, "ls-files"):
         path = ROOT / rel
-        if not rel or rel == me or not path.is_file():
+        if rel == me or not path.is_file():
             continue
         text = path.read_text(errors="ignore")
         for name in REMOVED:
