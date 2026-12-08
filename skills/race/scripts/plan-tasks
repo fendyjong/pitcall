@@ -18,6 +18,12 @@ import re
 import sys
 from pathlib import Path
 
+# The config loader lives at the plugin root, four levels up from this file
+# (<plugin>/skills/race/scripts/), resolved through the script's own path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+
+from lane_config import ConfigNotFound, config_path, load_config  # noqa: E402
+
 TASK_RE = re.compile(r"^#{1,6}\s+Task\s+(\d+)\s*:?\s*(.*?)\s*$")
 BOLD_RE = re.compile(r"^\*\*(.+?):\*\*\s*$")
 STEP_RE = re.compile(r"^- \[[ xX]\]")
@@ -37,7 +43,9 @@ MODEL_RE = re.compile(r"^\s*-\s*Model:\s*(.*?)\s*$", re.IGNORECASE)
 # available models differ. SKILL.md's Model Selection maps tier -> model at
 # dispatch; this file only checks that a tier was chosen at all.
 MODEL_TIERS = ("cheapest", "standard", "most-capable")
-MIGRATION_RE = re.compile(r"^(?P<home>.*/migrations)/(?P<number>\d+)")
+# Rule 5's number when the project sets no `migration_number_pattern`: the
+# leading digits of the file name.
+DEFAULT_MIGRATION_NUMBER = r"\d+"
 FILES_BULLET_RE = re.compile(r"^-\s*(?:Create|Modify|Delete|Bump|Test):\s*(.*)$", re.IGNORECASE)
 BARE_WORD_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 SLASHED_TOKEN_RE = re.compile(r"[\w.-]+/[\w./-]+")
@@ -326,10 +334,53 @@ def sweep_heading_count(text: str) -> int:
     return sum(1 for line in unfenced_lines(text) if SWEEP_HEADING_RE.match(line))
 
 
+def migration_settings() -> tuple[list[str], str]:
+    """Rule 5's homes and number pattern, from the config of the current checkout.
+
+    No config file means no homes: a project that never ran setup has listed
+    none, and the other rules need no config. Every other loader failure, and a
+    value of the wrong type, raises RuntimeError — `qualify` exits 2 on it.
+    """
+    try:
+        cfg = load_config()
+    except ConfigNotFound:
+        return [], DEFAULT_MIGRATION_NUMBER
+
+    homes = cfg.get("migration_homes")
+    if homes is None:
+        homes = []
+    if not isinstance(homes, list) or not all(isinstance(h, str) for h in homes):
+        raise RuntimeError(
+            f"qualifying: migration_homes in {config_path()} must be a list of "
+            f"folder names, not {homes!r}"
+        )
+
+    pattern = cfg.get("migration_number_pattern")
+    if pattern is None:
+        pattern = DEFAULT_MIGRATION_NUMBER
+    elif not isinstance(pattern, str) or not pattern:
+        raise RuntimeError(
+            f"qualifying: migration_number_pattern in {config_path()} must be a "
+            f"non-empty string, not {pattern!r}"
+        )
+    else:
+        try:
+            re.compile(pattern)
+        except re.error as exc:
+            raise RuntimeError(
+                f"qualifying: migration_number_pattern in {config_path()} is not a "
+                f"Python regular expression: {exc}"
+            ) from None
+
+    return [normalize_path(h) for h in homes], pattern
+
+
 def validate(
     tasks: list[dict],
     rows: list[tuple[int, list[int]]] | None,
     sweep_headings: int = 0,
+    migration_homes: list[str] | tuple[str, ...] = (),
+    migration_number_pattern: str = DEFAULT_MIGRATION_NUMBER,
 ) -> list[str]:
     """Every rule reads a declared field. None interprets prose."""
     problems: list[str] = []
@@ -415,17 +466,26 @@ def validate(
                     )
 
     # Rule 5 — migration numbers unique per migration home, across the whole plan.
+    # Only the homes the project lists, and only files directly inside one; the
+    # number is what the project's pattern matches at the start of the name.
+    homes = set(migration_homes)
+    number_re = re.compile(migration_number_pattern)
     seen_migrations: dict[tuple[str, str], int] = {}
     for n in sorted(numbers):
         for path in by_number[n]["files"]:
-            match = MIGRATION_RE.match(path)
-            if not match:
+            home, _, name = path.rpartition("/")
+            if home not in homes:
                 continue
-            key = (match.group("home"), match.group("number"))
+            match = number_re.match(name)
+            if not match or not match.group(0):
+                continue
+            key = (home, match.group(0))
             if key in seen_migrations and seen_migrations[key] != n:
                 problems.append(
                     f"migration number {key[1]} is claimed twice in {key[0]} "
-                    f"— Task {seen_migrations[key]} and Task {n}"
+                    f"— Task {seen_migrations[key]} and Task {n} "
+                    "(the number is the part of the file name that "
+                    "migration_number_pattern matches; unset, it is the leading digits)"
                 )
             else:
                 seen_migrations.setdefault(key, n)
@@ -508,10 +568,15 @@ def read_tasks(plan: Path):
 
 
 def qualify(plan: Path) -> int:
-    """`qualifying PLAN_FILE`: 0 valid, 1 problems printed, 2 unreadable, 3 no tasks."""
+    """`qualifying PLAN_FILE`: 0 valid, 1 problems printed, 2 unreadable plan or config, 3 no tasks."""
     text, tasks, code = read_tasks(plan)
     if code:
         return code
+    try:
+        homes, pattern = migration_settings()
+    except RuntimeError as exc:
+        print(exc, file=sys.stderr)
+        return 2
 
     rows, headings = parse_laps(text)
 
@@ -520,7 +585,7 @@ def qualify(plan: Path) -> int:
         problems.append(
             f"the plan has {len(headings)} lap tables ({', '.join(headings)}) — it states "
             "its laps twice, and the two can disagree; keep one ## Laps table")
-    problems += validate(tasks, rows, sweep_heading_count(text))
+    problems += validate(tasks, rows, sweep_heading_count(text), homes, pattern)
     if problems:
         for problem in problems:
             print(problem, file=sys.stderr)
