@@ -109,7 +109,10 @@ Empty, or a team folder to use instead of the recorded one.
   until then.
 - **A ruling that changes** follows "Changing a decision" in `pitcall:brainstorming`: list
   what cites it and show your human partner before you write anything. Tell the director
-  which open specs to hold until each is approved again. Posting the `Replaced` comment on
+  which specs lost their approval and that each now depends on the change's issue, and
+  again as each is approved anew. A change too large
+  for one spec is staged as your human partner says, not split by the rule above. Posting
+  the `Replaced` comment on
   the old issue is yours, when the spec is approved. The `retired.md` line is the racer's
   last change, so it is not part of your circuit commit at the handover.
 - Quote your human partner's own words for each ruling, and list separately every
@@ -171,8 +174,9 @@ settled under delegation.
 
 - A racer's spec or design question reaches you through the director. Settle it from the
   approved spec and post a plain clarification comment on the issue. If the spec does not
-  settle it, ask your human partner. Do not bump an approved spec's version on your own;
-  the one exception is a race's amendment, below.
+  settle it, ask your human partner. Do not bump an approved spec's version on your own.
+  The two exceptions are a race's amendment, below, and a spec set back to draft because
+  your human partner changed a ruling it rests on.
 - Every follow-up becomes an issue: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/file.py`.
   Send its number to the director once the command has printed it, never before.
 
@@ -227,7 +231,7 @@ It holds:
 - what is waiting for them;
 - every racer waiting for a review #1 answer: the issue, the racer and the two paths;
 - every changed decision that is approved and has not landed: the old reference, the issue
-  with the new ruling, and the specs held for it;
+  with the new ruling, and the specs that lost their approval for it;
 - what was approved: issue, spec comment, version, by whom (your human partner, or you
   under delegation), notes;
 - where each unfinished piece stands, and its next step;
