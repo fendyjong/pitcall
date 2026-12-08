@@ -170,6 +170,11 @@ def resolve_branch(cfg, issue, cwd=None):
     `branch_name()` rebuilds the name from the issue's CURRENT title, so a
     retitle cuts a second branch beside the first. Guessing between them is
     how a live claim gets read as stale and stolen.
+
+    The limit that stays: it sees local refs and `origin`'s remote-tracking
+    refs only, so a branch on another remote, one not yet fetched, or one cut
+    under a different `branch_prefix` returns `None`. `enter` treats an
+    expired claim in that state as unmeasured and refuses it (#26).
     """
     pattern = f"{require(cfg, 'branch_prefix')}{issue}-*"
     out = run("git", "branch", "-a", "--list", pattern, f"origin/{pattern}",

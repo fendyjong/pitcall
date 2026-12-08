@@ -4,9 +4,11 @@
 Comment before branch is load-bearing. Branch-first with a failed comment leaves
 an active-looking branch and no claim record -- the state `workflow.md` calls
 "looks active forever", which nothing later can tell from real work.
-Comment-first fails the other way: a claim comment with no branch, which the
-staleness rule reads as stale within `claim_expiry_hours` and reclaims cleanly.
-Prefer the failure mode that expires on its own.
+Comment-first fails the other way: a claim comment with no branch. Once it
+passes `claim_expiry_hours` that claim reads unmeasured, not stale -- a branch
+this clone cannot see may still exist -- so `enter` refuses it, `--take`
+included, until the branch is visible or a person deletes the claim comment
+(#26). Prefer the failure a person can see and clear.
 """
 
 from __future__ import annotations
@@ -62,7 +64,16 @@ def describe_claim(cfg, claim, issue, base, now, cwd=None):
     branch that is only cut here and never pushed, which is what stealing
     live work from the two-half rule looks like. When nothing resolves, that
     is reported as such rather than folded into "0 commits", which reads as a
-    measurement that was never actually made.
+    measurement that was never actually made:
+
+    | Claim comment | Branch                       | Verdict      |
+    |---------------|------------------------------|--------------|
+    | not expired   | any, or none found           | `live`       |
+    | expired       | found, commits since claim   | `live`       |
+    | expired       | found, no commits since      | `stale`      |
+    | expired       | none found                   | `unmeasured` |
+
+    `unmeasured` is refused by `enter`, `--take` included (#26).
     """
     created = datetime.fromisoformat(claim["created_at"].replace("Z", "+00:00"))
     # require(), not cfg[...]: claim_expiry_hours is NOT in REQUIRED_KEYS, so
@@ -71,15 +82,18 @@ def describe_claim(cfg, claim, issue, base, now, cwd=None):
     hours = float(tracker.require(cfg, "claim_expiry_hours"))
     resolved = tracker.resolve_branch(cfg, issue, cwd=cwd)
     if resolved is None:
-        seen = 0
         activity_line = f"  no branch found locally or on origin for #{issue}"
+        # Not found is not "0 commits": a branch this clone cannot see may hold
+        # live work, so an expired claim here is unmeasured, never stale (#26).
+        expired = tracker.is_stale(created, 0, hours, now) == "stale"
+        verdict = "unmeasured" if expired else "live"
     else:
         seen = tracker.commits_since(resolved, base, created, cwd=cwd)
         activity_line = (
             f"  {resolved}: {seen} commits since"
             f"  -> {'INACTIVE' if seen == 0 else 'ACTIVE'}"
         )
-    verdict = tracker.is_stale(created, seen, hours, now)
+        verdict = tracker.is_stale(created, seen, hours, now)
     age_h = (now - created).total_seconds() / 3600
     lines = [
         f"  claim comment: {int(age_h)}h ago (expires at {int(hours)}h)"
@@ -89,13 +103,28 @@ def describe_claim(cfg, claim, issue, base, now, cwd=None):
     return verdict, lines
 
 
+def unmeasured_refusal(issue, claim):
+    """Why an expired claim with no visible branch is refused, `--take` included."""
+    url = claim.get("html_url")
+    link = f" ({url})" if url else ""
+    return (
+        f"refusing: the claim has expired, but no branch for #{issue} was found "
+        f"locally or on origin, so its activity could not be measured. A branch "
+        f"this clone cannot see is not an abandoned one, and --take does not get "
+        f"past this. Run `git fetch origin` and try again. If the claim is dead "
+        f"and its branch was never cut, delete the claim comment{link} and claim "
+        f"again."
+    )
+
+
 def select_next(candidates, judge, take=False):
     """The first claimable issue and the ones passed over, or `(None, skipped)`.
 
     `candidates` is `(number, title)` in FIFO order; `judge(number)` returns
-    `"free"`, `"live"`, `"stale"`, `"branch"` or `"blocked"`; only `"free"`, and
-    `"stale"` under `take`, is ever picked. Pure given the judge, so the policy is
-    provable without a network -- every judgement is an API call.
+    `"free"`, `"live"`, `"stale"`, `"unmeasured"`, `"branch"` or `"blocked"`;
+    only `"free"`, and `"stale"` under `take`, is ever picked. Pure given the
+    judge, so the policy is provable without a network -- every judgement is an
+    API call.
 
     **The walk is lazy on purpose.** It stops at the first claimable issue, so
     the common case costs one judgement rather than one per open issue.
@@ -259,9 +288,11 @@ def main(argv=None):
             )
     elif not resuming:
         verdict, lines = describe_claim(cfg, claim, args.issue, base, now)
-        if verdict == "live" or not args.take:
+        if verdict != "stale" or not args.take:
             print(f"#{args.issue} is claimed.", file=sys.stderr)
             print("\n".join(lines), file=sys.stderr)
+            if verdict == "unmeasured":
+                raise tracker.TrackerError(unmeasured_refusal(args.issue, claim))
             raise tracker.TrackerError(
                 "refusing: the claim is live." if verdict == "live"
                 else "refusing. --take posts a takeover comment and reclaims."
