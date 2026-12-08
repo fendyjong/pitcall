@@ -102,12 +102,22 @@ completed race and every briefing. These are the defaults; `RULES.md` may set ot
 
 - **Below 90%:** racers race in parallel.
 - **At 90%:** pause every racer at a safe point (finish the current task, commit, push
-  nothing, start no subagent). Then race **one racer at a time**, the one closest to a
-  landed pull request first. When it lands, the next closest resumes. A race that has not
-  started goes last. No race is to be left half-done when the meter reaches 100%.
-- **At 99–100%:** write your handover and tell the brainstormer to write theirs. Racers
-  write none: a fresh racer resumes from its race ledger and worktree, and your handover
-  carries one line for each.
+  nothing, start no subagent). From then on exactly **one race runs at a time**, and
+  racing continues until the meter reaches 99–100%: budget left idle between 90% and 99%
+  is wasted. The order is one rule, closest to finish first:
+  1. races already in flight, the one closest to a landed pull request first;
+  2. then approved specs not yet started, the smallest first: the one you judge to be
+     the least work.
+
+  When a race lands, start the next one in that order. If the limit arrives mid-race,
+  this order leaves the least work half-done.
+- **From 90% on:** keep `HANDOVER-director.md` current after every operational change: a
+  merge, an assignment, a change to the order of work, a process ruling. Keep the order
+  above in it, so a fresh director continues it. Tell the brainstormer, once, that the
+  meter has reached 90%, so it keeps its own handover current.
+- **At 99–100%:** both handovers are already final, so nothing is written in a hurry.
+  Racers write none: a fresh racer resumes from its race ledger and worktree, the ones
+  the director names, and your handover carries one line for each.
 
 ## Your handover
 

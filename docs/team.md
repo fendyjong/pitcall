@@ -53,10 +53,13 @@ true.
 You read the usage meter and tell the director the number.
 
 - **Below 90%** racers race in parallel.
-- **At 90%** the director pauses every racer at a safe point, then races one at a time,
-  the one closest to a landed pull request first. No race is left half-done when the
-  meter reaches 100%.
-- **At 99–100%** the director and the brainstormer write their handovers.
+- **At 90%** the director pauses every racer at a safe point, then races one at a time
+  until the meter reaches 99–100%: first the races in flight, the one closest to a landed
+  pull request first, then approved specs not yet started, the smallest first. If the
+  limit arrives mid-race, the least work is left half-done.
+- **From 90%** the director keeps its handover current after every operational change,
+  and the brainstormer keeps its own current whenever it leaves new judgement.
+- **At 99–100%** both handovers are already final.
 
 Your `RULES.md` can set other numbers.
 

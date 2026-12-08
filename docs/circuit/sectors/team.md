@@ -29,10 +29,11 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
   `owner/name`, never in the committed config; pitcall does not sync it between machines.
   (docs/team.md, docs/configuration.md)
 - `team.py` never overwrites a file in the folder. (scripts/team.py)
-- Usage budget defaults: below 90% racers race in parallel; at 90% the director pauses every
-  racer at a safe point and races one at a time, closest to a landed PR first; at 99–100% the
-  director and the brainstormer write their handovers. A project's `RULES.md` can change the
-  numbers. (docs/team.md)
+- Usage budget defaults: below 90% racers race in parallel; from 90% the director races one at
+  a time until 99–100%, races in flight first (closest to a landed PR), then unstarted specs
+  (smallest first), and keeps its handover current after every operational change; the
+  brainstormer keeps its own current only when it leaves new judgement. A project's
+  `RULES.md` can change the numbers. (#81, docs/team.md)
 - A racer writes no handover; it resumes from its race ledger and worktree, the ones the
   director names. (docs/team.md, #80)
 - A fresh racer enters a worktree only on the director's live instruction; its line in the
