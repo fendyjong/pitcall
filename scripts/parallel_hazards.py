@@ -323,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
     for entry in never:
         # An absolute or empty entry matches no repo-relative path, so it would enforce nothing.
         if entry.startswith("/") or not lane_config.normalize_path(entry):
-            print(f"parallel hazards: never_commit_paths in {lane_config.config_path(root)} "
+            print(f"parallel hazards: never_commit_paths in {lane_config.config_path(root)}"
                   f": {entry!r} is not a path relative to the project root", file=sys.stderr)
             return 2
     never = [lane_config.normalize_path(p) for p in never]

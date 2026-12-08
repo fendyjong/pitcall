@@ -138,8 +138,9 @@ def test_a_never_commit_entry_that_enforces_nothing_is_a_config_error(repo, entr
     write_config(repo, never_commit_paths=[entry])
     code, _, err = run(repo, "--base", "main")
     assert code == 2
-    assert "never_commit_paths" in err
-    assert repr(entry) in err
+    cfg = repo / ".pitcall" / "config.json"
+    assert (f"never_commit_paths in {cfg}: {entry!r} is not a path relative to the "
+            f"project root") in err
 
 
 def test_check_selects_and_orders(repo):
