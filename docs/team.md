@@ -97,7 +97,7 @@ Each role command runs `team.py where` and reads the folder without being told:
 
 | It finds | It does |
 |---|---|
-| the folder and its handover | reads `RULES.md` and the handover, checks them against the live state, and resumes |
+| the folder and its handover | reads `RULES.md` and the handover, checks them against the live state, and resumes; a racer reports its line in the director's handover and waits for the director |
 | the folder, no handover | reads `RULES.md` and starts as the first session of its role |
 | no folder recorded (exit 3), or a recorded folder that is not there (exit 4) | asks you which folder to use; a racer stops and tells you instead |
 
