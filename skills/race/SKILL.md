@@ -271,8 +271,10 @@ failures** — never write them:
    A project's homes are whatever `scripts/project-config migration_homes`
    prints, each one a separate database with its own number sequence; the same
    number in two different homes is correct, and `qualifying`'s Rule 5 treats
-   them as separate for exactly that reason. A project that prints nothing has
-   no migration homes and skips this singleton entirely.
+   them as separate for exactly that reason. The number is the part of a file's
+   name that the project's `migration_number_pattern` matches; with the key
+   unset it is the leading digits. A project that prints nothing has no
+   migration homes and skips this singleton entirely.
 
    **Assigning a migration number is an action, not a note-to-self:** list
    the target home (`ls <home>/ | tail`) and write the concrete next number
