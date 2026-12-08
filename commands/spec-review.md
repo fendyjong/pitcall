@@ -154,6 +154,14 @@ not what catches these.
    A spec written without the circuit open reads perfectly: the ruling it breaks is in
    another file, made three issues ago.
 
+6. **For a spec that fixes a defect, find the class.** Say in one sentence what makes the reported
+   instance wrong, with that instance's own file and name taken out: that sentence is the class.
+   Then search the tree for every other member — `git grep -n '<pattern>' -- <paths>` — with
+   the instance the spec already names as the control: a search that does not find it measured
+   nothing; repair it and run it again. A spec that fixes no defect → say so under `## Checked`
+   and move on. An instance reads as the whole problem to whoever reported it: the report came
+   from one place, and the sibling sits in a file nobody opened.
+
 Findings here sort into the same two buckets as Phase 1. There is no third:
 
 - A **measurement that contradicts the spec** is MECHANICAL — the tree is the authority. Correct the
@@ -166,6 +174,14 @@ Findings here sort into the same two buckets as Phase 1. There is no third:
   says the ruling changes, the spec says so in its own words and names the circuit line
   it replaces, so the race updates that line. A sector the spec's work touches and does
   not name is MECHANICAL: name it where the spec lists what it rests on.
+- A **member of the class the spec does not cover** is a DECISION: is the class in scope, or
+  only the instance? List each member with its file and line. If your human partner says the
+  class is in scope, the spec is widened in their words; if not, the spec's out-of-scope
+  section names each member it leaves. Never widen it yourself, and never drop a member
+  unlisted.
+- A **defect spec that does not state its class**, when the search found no member it leaves
+  out, is MECHANICAL: add the class sentence and the search that found the set where the spec
+  states its problem.
 
 Why a reading pass cannot substitute for this. Each of the following shipped in a reviewed spec:
 
