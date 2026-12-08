@@ -57,6 +57,17 @@ def test_set_writes_a_starter_rules_file_naming_the_repo(env, tmp_path):
     assert "## Budget" in text
 
 
+def test_starter_budget_keeps_racing_and_handovers_current_from_90(env, tmp_path):
+    """From 90% racing goes on one at a time until 99-100%, and handovers are kept
+    current from 90% instead of written at the limit (#81)."""
+    folder = tmp_path / "t"
+    run(["set", str(folder)], env)
+    text = " ".join((folder / "RULES.md").read_text().split())
+    assert "races one at a time until 99-100%;" in text
+    assert "from 90% on the director and the brainstormer keep their handovers current." in text
+    assert "write their handovers" not in text
+
+
 def test_set_never_overwrites_existing_rules(env, tmp_path):
     """The folder is the owner's. Pointing a second machine, or a second run, at a
     folder that already has rules must leave them as they are."""
