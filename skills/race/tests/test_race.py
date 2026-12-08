@@ -928,13 +928,14 @@ def test_a_pit_pass_symlinked_from_another_commits_pit_pass_is_refused(run, gh):
 
 
 def test_a_pr_behind_its_base_is_refused_before_any_wait(run, gh):
-    """Branch protection is not observable from here, so it is not relied on.
+    """GitHub's own BEHIND answer is refused before any wait.
 
     Merging a branch whose base has moved produces a merge commit combining two
     states nothing validated — the migration-number hazard this skill's own
-    documentation describes. Delegating that to `require branches to be up to
-    date` is defensible right up until the project has not enabled it, and
-    nothing here can tell.
+    documentation describes. This test covers GitHub's answer; the measurement
+    `finish` makes itself with git, which holds where no up-to-date rule is
+    enabled, is covered by the tests after
+    `test_a_base_that_moves_during_the_wait_is_refused_not_merged` (#95).
     """
     write_pit_pass(run, gh["head"])
     set_pr_head(gh, gh["head"], merge_state="BEHIND")
