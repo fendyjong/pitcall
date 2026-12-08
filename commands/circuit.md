@@ -28,7 +28,9 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py check
   it only if your human partner asks, and then from Step 4.
 - **Exit 1** → it has one with problems. Report each line. Fix what is mechanical (list an
   unlisted sector in the index, drop a row for a sector that is gone); a file over its cap
-  is split or pruned with your human partner, not by you alone. Then stop.
+  is split or pruned with your human partner, not by you alone. A line about a retired
+  reference or about `retired.md` is not mechanical: report it and change no citation;
+  what happens to it is your human partner's call. Then stop.
 - **Exit 3** → the project has no circuit. Continue.
 - Any other failure (no config at all) → say that `/pitcall:setup` comes first, and stop.
 

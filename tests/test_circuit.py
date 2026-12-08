@@ -491,3 +491,14 @@ def test_an_entry_outside_a_repository_could_not_be_enforced(tmp_path):
     status, lines = run(["check"], tmp_path)
     assert status == 1
     assert len(lines) == 1 and lines[0].startswith("retired.md could not be enforced: ")
+
+
+def test_the_docs_say_check_finds_retired_references_and_leaves_them_to_a_person():
+    """Amendment 1 of #128: neither the README nor `/pitcall:circuit` describes `check`
+    as if it only looked at sectors and caps."""
+    readme = (ROOT / "README.md").read_text()
+    line = next(l for l in readme.splitlines() if "circuit.py check" in l and "#" in l)
+    assert "retired reference" in line
+    command = (ROOT / "commands" / "circuit.md").read_text()
+    exit_1 = command[command.index("- **Exit 1**"):command.index("- **Exit 3**")]
+    assert "retired.md" in exit_1 and "change no citation" in exit_1
