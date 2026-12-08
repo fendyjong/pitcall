@@ -192,6 +192,7 @@ fail=0
 # EVERY FAILURE IS SOFT AND SPOKEN. A naming convention must never be able to
 # block a release, so a branch with no number still ships -- with the line it
 # could not add printed, which turns a silent miss into a loud one.
+
 # gh's stderr is shown only when the call fails, as scripts/tracker.py does
 # (#82). gh prints advice for agents on stderr even when a call succeeds, and a
 # session reading race's output took it for content. stdout passes through
