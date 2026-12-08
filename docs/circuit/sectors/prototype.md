@@ -16,6 +16,8 @@ The pages a session draws for its human to look at. Read when work touches
   checkout of the default branch. "7A". (#115)
 - `prototype/` is a fixed folder with no config key: "its under prototype/", "5A". (#115)
 - The name is the owner's own word: "how about we add prototype ui ux? as a command?" (#115)
+- OpenUI is not adopted for pitcall's visuals: they stay pages written by hand from the
+  templates. "1A". (#107)
 
 ## How it is built
 

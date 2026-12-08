@@ -357,6 +357,7 @@ files and fills them from what the project already records. The script underneat
 ```
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py init     # starter files, never overwriting
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py check    # every sector listed, nothing over its size cap
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py cites '#74'   # everywhere a decision is cited
 ```
 
 `/pitcall:spec-review` checks a spec against it, and the race's final review checks that a branch

@@ -18,14 +18,23 @@ found by a reader who starts at the index; a listed sector that is not there sen
 reader to nothing; and a file over its cap is one every session pays for in full, so it
 is split or pruned rather than left to grow.
 
-Exit status: 0 fine, 1 `check` found a problem, 3 the project has no `circuit_dir`. 3 is
-how a caller skips the step in a project without a circuit: by nothing happening.
+`cites` reads the other way: given a reference as the project writes it (`#74`), it lists
+every circuit line, line of a tracked file and open issue that cites it, so the work that
+rests on a decision is found before the decision changes. It changes nothing, and names
+what it could not search.
+
+Exit status: 0 fine, 1 `check` found a problem or `cites` could not search everything,
+2 `cites` was given no usable reference, 3 the project has no `circuit_dir`. 3 is how a
+caller skips the step in a project without a circuit: by nothing happening.
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
+import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -46,6 +55,18 @@ SECTOR_MAX_LINES = 400
 
 #: A sector as the index names it: `sectors/<name>.md`, in a link or in backticks.
 SECTOR_REF = re.compile(r"(?<![\w/.-])sectors/([A-Za-z0-9][A-Za-z0-9._-]*\.md)\b")
+
+CITES_USAGE = ("cites needs the reference in quotes, for example: cites '#74' "
+               "(an unquoted # starts a shell comment)")
+
+#: The open issues, as one paginated request that carries each body and comment count.
+ISSUES = "issues?state=open&per_page=100"
+
+#: A tracked-file line is cut here; a circuit line is a ruling and is never cut.
+LINE_CUT = 160
+
+#: What a GitHub read can fail with: `gh` failing, `gh` missing, or output that is not JSON.
+READ_ERRORS = (tracker.TrackerError, OSError, ValueError)
 
 STARTER_INDEX = """\
 # The circuit: {project}
@@ -156,12 +177,175 @@ def init(circuit: Path, project: str) -> list:
     return lines
 
 
-def main(argv=None, cfg=None, root=None, out=print):
+def citation(reference: str) -> re.Pattern:
+    """A line cites `reference` when it holds its words in order, with only spaces or
+    tabs between them, not run into a letter, digit or `_` on either side."""
+    words = reference.split()
+    pattern = r"[ \t]+".join(re.escape(word) for word in words)
+    if re.match(r"\w", words[0][0]):
+        pattern = r"(?<!\w)" + pattern
+    if re.match(r"\w", words[-1][-1]):
+        pattern += r"(?!\w)"
+    return re.compile(pattern)
+
+
+def _plural(count: int, word: str) -> str:
+    return f"{count} {word}" if count == 1 else f"{count} {word}s"
+
+
+def grep(root: Path, word: str) -> list:
+    """(path, line number, text) for each line of a tracked file holding `word`, in the
+    working tree and every checked-out submodule. Not run through `tracker.run`: exit 1
+    means no line, not a failure."""
+    result = subprocess.run(
+        ["git", "grep", "-n", "-I", "--null", "--recurse-submodules", "-F", "-e", word],
+        cwd=root, capture_output=True)
+    if result.returncode == 1:
+        return []
+    if result.returncode != 0:
+        stderr = result.stderr.decode("utf-8", "replace").strip()
+        raise tracker.TrackerError(f"git grep failed: {stderr or 'no stderr'}")
+    found = []
+    for raw in result.stdout.split(b"\n"):
+        if raw:
+            path, number, text = raw.split(b"\0", 2)
+            found.append((path.decode("utf-8", "replace"), int(number),
+                          text.decode("utf-8", "replace")))
+    return found
+
+
+def unchecked_submodules(root: Path) -> list:
+    """Submodules `git grep` passes over in silence: `git submodule status` marks them `-`."""
+    status = tracker.run("git", "submodule", "status", "--recursive", cwd=root)
+    return [line[1:].split(" ", 1)[1] for line in status.splitlines() if line.startswith("-")]
+
+
+def ruling(lines: list, index: int) -> str:
+    """The whole ruling the circuit line at `index` belongs to: a continuation line is
+    shown from its `- ` line, since a ruling's issue usually sits on its last line."""
+    if lines[index].startswith((" ", "\t")):
+        start = index
+        while start > 0 and lines[start - 1].startswith((" ", "\t")):
+            start -= 1
+        if start > 0 and lines[start - 1].startswith("- "):
+            return " ".join(line.strip() for line in lines[start - 1:index + 1])
+    return lines[index].strip()
+
+
+@functools.lru_cache(maxsize=None)
+def _origin(root: str) -> str:
+    return tracker.origin_repo(cwd=root)
+
+
+def gh_api(root: Path, path: str) -> list:
+    """Every item `gh api repos/<origin>/<path>` returns, across its pages."""
+    raw = tracker.run("gh", "api", f"repos/{_origin(str(root))}/{path}", "--paginate",
+                      "--jq", ".[] | @json", cwd=root)
+    return [json.loads(line) for line in raw.split("\n") if line.strip()]
+
+
+def _cited_lines(text, pattern) -> int:
+    return sum(1 for line in (text or "").split("\n") if pattern.search(line))
+
+
+def issue_places(github, pattern) -> tuple:
+    """(number, title, place, lines, url) for each body or comment of an open issue that
+    cites, and a reason for each issue whose comments could not be read. Raises when the
+    list itself cannot be read."""
+    places, missed = [], []
+    for issue in sorted(github(ISSUES), key=lambda issue: issue["number"]):
+        if issue.get("pull_request") is not None:
+            continue
+        number, title = issue["number"], issue["title"]
+        count = _cited_lines(issue.get("body"), pattern)
+        if count:
+            places.append((number, title, "body", count, issue["html_url"]))
+        if not issue.get("comments"):
+            continue
+        try:
+            comments = github(f"issues/{number}/comments")
+        except READ_ERRORS as exc:
+            missed.append(f"comments of #{number}: {exc}")
+            continue
+        for comment in comments:
+            body = comment.get("body") or ""
+            count = _cited_lines(body, pattern)
+            if count:
+                place = "spec" if body.startswith("# Spec:") else "comment"
+                places.append((number, title, place, count, comment["html_url"]))
+    return places, missed
+
+
+def cites(root: Path, circuit: Path, reference: str, github, out) -> int:
+    """Print everything that cites `reference`. 1 when something was not searched."""
+    words = reference.split()
+    whole, first = citation(reference), citation(words[0])
+    try:
+        prefix = circuit.resolve().relative_to(root.resolve()).as_posix() + "/"
+    except ValueError:  # a circuit outside the checkout holds none of its lines
+        prefix = None
+    in_circuit, tracked, partial = [], [], 0
+    for path, number, text in grep(root, words[0]):
+        if not whole.search(text):
+            partial += bool(first.search(text))
+        elif prefix and path.startswith(prefix):
+            in_circuit.append((path, number, text))
+        else:
+            tracked.append((path, number, text))
+    not_searched = [f"submodule {path} is not checked out"
+                    for path in unchecked_submodules(root)]
+
+    commit = tracker.run("git", "rev-parse", "--short", "HEAD", cwd=root).strip()
+    dirty = tracker.run("git", "status", "--porcelain", "-uno", cwd=root).strip()
+    out(f"citations of '{reference}'")
+    out(f"searched: {root} at {commit}" + (", with uncommitted changes" if dirty else ""))
+
+    out(f"circuit: {_plural(len(in_circuit), 'line')}")
+    files = {}
+    for path, number, _ in sorted(in_circuit):
+        if path not in files:
+            files[path] = (root / path).read_text(encoding="utf-8",
+                                                  errors="replace").split("\n")
+        out(f"  {path}:{number}: {ruling(files[path], number - 1)}")
+
+    folders = {}
+    for path, _, _ in tracked:
+        top = path.split("/", 1)[0] + ("/" if "/" in path else "")
+        folders[top] = folders.get(top, 0) + 1
+    paths = {path for path, _, _ in tracked}
+    out(f"tracked files: {_plural(len(tracked), 'line')} in {_plural(len(paths), 'file')}")
+    for top, count in sorted(folders.items(), key=lambda item: (-item[1], item[0])):
+        out(f"  {top} {count}")
+    for path, number, text in sorted(tracked):
+        out(f"  {path}:{number}: {text.strip()[:LINE_CUT]}")
+
+    try:
+        places, missed = issue_places(github, whole)
+    except READ_ERRORS as exc:
+        not_searched.append(f"open issues: {exc}")
+    else:
+        out(f"open issues: {_plural(len({place[0] for place in places}), 'issue')}")
+        for number, title, place, count, url in places:
+            out(f"  #{number} {title}: {place}, {_plural(count, 'line')}, {url}")
+        not_searched += missed
+
+    if len(words) > 1 and partial:
+        verb = "cites" if partial == 1 else "cite"
+        out(f"also: {_plural(partial, 'other line')} {verb} '{words[0]}' without the "
+            f"rest; run cites '{words[0]}' to see them")
+    for reason in not_searched:
+        out(f"NOT SEARCHED: {reason}")
+    return 1 if not_searched else 0
+
+
+def main(argv=None, cfg=None, root=None, out=print, github=None):
     ap = argparse.ArgumentParser(prog="circuit")
     sub = ap.add_subparsers(dest="verb", required=True)
     sub.add_parser("where", help="print the circuit folder")
     sub.add_parser("init", help="write the starter files that are not there yet")
     sub.add_parser("check", help="the index lists every sector and nothing is over its cap")
+    cites_parser = sub.add_parser("cites", help="list everywhere a reference is cited")
+    cites_parser.add_argument("reference", nargs="?")
     args = ap.parse_args(argv)
 
     root = Path(root) if root is not None else lane_config.worktree_root()
@@ -178,6 +362,14 @@ def main(argv=None, cfg=None, root=None, out=print):
         for line in init(circuit, root.name):
             out(line)
         return 0
+    if args.verb == "cites":
+        reference = args.reference
+        if not reference or not reference.strip() or "\n" in reference or "\r" in reference:
+            print(f"circuit: {CITES_USAGE}", file=sys.stderr)
+            return 2
+        if github is None:
+            github = functools.partial(gh_api, root)
+        return cites(root, circuit, reference, github, out)
     found = problems(circuit)
     for line in found:
         out(line)
