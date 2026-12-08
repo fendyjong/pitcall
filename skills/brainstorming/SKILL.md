@@ -521,7 +521,7 @@ on it. So when they say a ruling changes, in conversation or in answer to a spec
    If the change is dropped before any of it has landed: where the `Replaced,` comment is
    already there, edit it so that it starts `Dropped, YYYY-MM-DD:` in front of its old
    text. Tell your human partner which specs still wait for their approval, since dropping
-   the change does not give it back, and tell the director that they no longer depend on
+   the change does not give it back, and, in a team, tell the director that they no longer depend on
    #<n>. Once something has landed, going back is a new change of
    the ruling.
 
