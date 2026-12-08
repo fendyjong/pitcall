@@ -385,6 +385,22 @@ Every run prints which lists it enforced. Exit 0 means every check passed, 1 a v
 unreachable submodule commit), and 2 a usage or config error. It never passes on what it could not
 establish. [`docs/configuration.md`](docs/configuration.md) describes the keys it reads.
 
+In a GitHub workflow, use the action; it fetches the base branch for you:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    submodules: recursive   # only when the repository has submodules
+- uses: fendyjong/pitcall/.github/actions/parallel-hazards@<commit SHA>
+  if: github.event_name == 'pull_request'
+```
+
+It reads `migration_homes`, `migration_number_pattern` and `never_commit_paths` from the
+repository's `.pitcall/config.json` and needs `python3` and `git` on the runner. A default,
+shallow checkout is enough: the action completes the history itself. Do not call the script
+from a step you wrote by hand: without the fetch there is nothing to compare, and the gate can
+only say `NO VERDICT`.
+
 ## License
 
 Licensed under the MIT License — see `LICENSE`. This plugin vendors skills from an

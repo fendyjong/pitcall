@@ -62,6 +62,10 @@ format.
 - The checker never passes on what it could not establish: an unreadable base, a missing
   merge base or a submodule history it cannot complete is `NO VERDICT`, a non-zero exit
   worded apart from a violation. (#108)
+- In CI the checker runs through the composite action in `.github/actions/parallel-hazards`.
+  The action fetches the base branch itself and completes a shallow checkout before the
+  checker runs, so one `uses:` line cannot be written wrong; pitcall's own CI runs it against
+  planted violations and asserts that each fails. (#109)
 - The pit lane's lock, queue and guard files keep their `lane.*` names, so two plugin
   versions on one machine share one lock. (#58)
 - The pit lane takes a machine-wide mutex; waiting for it is scheduling, not a decision.
