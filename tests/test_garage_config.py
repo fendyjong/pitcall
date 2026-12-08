@@ -371,3 +371,75 @@ def test_the_largest_section_accepted_fits_every_string_the_recipe_is_handed():
     recipe.spawn_job("r1", "octo/app", {**section.env, "ACTIONS_RUNNER_INPUT_JITCONFIG": "jit"})
     handed["PITCALL_SETUP"] = garage_recipe.setup_script("octo/app", section.setup)
     assert max(len(f"{k}={v}\0".encode()) for k, v in handed.items()) <= 131072
+
+
+# --- limits, boost and boosted (#93) --------------------------------------------
+
+LIMITS = {"cpu": 4, "memory": "8GiB", "boost": {"cpu": 10, "memory": "12GiB"}}
+
+
+BASE = machine()  # the file's existing helper: a minimal valid config dict
+
+
+def with_keys(**extra):
+    return json.dumps({**BASE, **extra})
+
+
+def test_limits_boost_and_boosted_parse_and_boosted_is_in_force():
+    recipe = {**BASE["recipe"], "limits": "/r/limits.sh"}
+    cfg = garage_config.parse_machine_config(with_keys(
+        recipe=recipe, limits=LIMITS, boosted={"cpu": 10, "memory": "12GiB"}))
+    assert cfg["recipe"]["limits"] == "/r/limits.sh"
+    assert garage_config.limits_in_force(cfg) == {"cpu": 10, "memory": "12GiB", "boosted": True}
+
+
+def test_the_normal_limits_are_in_force_without_boosted():
+    cfg = garage_config.parse_machine_config(with_keys(limits=LIMITS))
+    assert garage_config.limits_in_force(cfg) == {"cpu": 4, "memory": "8GiB", "boosted": False}
+
+
+def test_no_limits_are_in_force_without_limits():
+    assert garage_config.limits_in_force(garage_config.parse_machine_config(with_keys())) is None
+
+
+def test_limits_without_recipe_limits_is_valid():
+    garage_config.parse_machine_config(with_keys(limits={"cpu": 1, "memory": "512MiB"}))
+
+
+@pytest.mark.parametrize("extra, key", [
+    ({"limits": {"cpu": 0, "memory": "8GiB"}}, "limits.cpu"),
+    ({"limits": {"cpu": 1.5, "memory": "8GiB"}}, "limits.cpu"),
+    ({"limits": {"cpu": "4", "memory": "8GiB"}}, "limits.cpu"),
+    ({"limits": {"cpu": True, "memory": "8GiB"}}, "limits.cpu"),
+    ({"limits": {"cpu": 4, "memory": 8}}, "limits.memory"),
+    ({"limits": {"cpu": 4, "memory": "8GB"}}, "limits.memory"),
+    ({"limits": {"cpu": 4, "memory": "8 GiB"}}, "limits.memory"),
+    ({"limits": {"cpu": 4, "memory": "0GiB"}}, "limits.memory"),
+    ({"limits": {"cpu": 4, "memory": "1.5GiB"}}, "limits.memory"),
+    ({"limits": {"cpu": 4}}, "limits.memory"),
+    ({"limits": [4, "8GiB"]}, "limits:"),
+    ({"limits": {"cpu": 4, "memory": "8GiB", "boost": {"memory": "12GiB"}}}, "limits.boost.cpu"),
+    ({"limits": {"cpu": 4, "memory": "8GiB", "boost": "big"}}, "limits.boost:"),
+    ({"boosted": {"cpu": 10}}, "boosted.memory"),
+])
+def test_a_bad_limit_is_refused_naming_its_key(extra, key):
+    with pytest.raises(garage_config.ConfigError) as caught:
+        garage_config.parse_machine_config(with_keys(**extra))
+    assert str(caught.value).startswith(key)
+
+
+def test_an_empty_recipe_limits_is_refused():
+    with pytest.raises(garage_config.ConfigError, match=r"^recipe\.limits: "):
+        garage_config.parse_machine_config(with_keys(recipe={**BASE["recipe"], "limits": " "}))
+
+
+def test_memory_compares_in_mib():
+    assert garage_config.memory_mib("12GiB") == 12288
+    assert garage_config.memory_mib("512MiB") == 512
+    assert not garage_config.valid_memory("9" * 5000 + "GiB")  # never int() a huge string
+
+
+def test_the_example_has_recipe_limits_and_no_limits():
+    cfg = garage_config.load_machine_config(garage_config.EXAMPLE_PATH)
+    assert cfg["recipe"]["limits"].endswith("/recipes/docker/limits.sh")
+    assert "limits" not in cfg and "boosted" not in cfg

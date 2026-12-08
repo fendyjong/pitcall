@@ -4,7 +4,8 @@
     "start": "~/.local/share/pitcall/garage/recipes/docker/start.sh",
     "stop": "~/.local/share/pitcall/garage/recipes/docker/stop.sh",
     "exec": "~/.local/share/pitcall/garage/recipes/docker/exec.sh",
-    "cleanup": "~/.local/share/pitcall/garage/recipes/docker/cleanup.sh"
+    "cleanup": "~/.local/share/pitcall/garage/recipes/docker/cleanup.sh",
+    "limits": "~/.local/share/pitcall/garage/recipes/docker/limits.sh"
   },
   "idle_timeout_minutes": 10,
   "poll_seconds": 15,
