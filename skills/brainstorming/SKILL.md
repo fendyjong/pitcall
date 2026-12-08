@@ -350,7 +350,13 @@ implementation starts.
   `GIT_DIR != GIT_COMMON` means you're already in a linked worktree — *unless*
   `git rev-parse --show-superproject-working-tree` also returns a path, which
   means you're inside a submodule, not a worktree, and the check does not
-  apply. If already isolated, skip straight to writing the spec.
+  apply. If already isolated, skip straight to writing the spec
+  — unless the work issue is claimed and this worktree is on another branch.
+  `git branch --list '<branch_prefix><n>-*'` names the claimed branch and
+  `git rev-parse --abbrev-ref HEAD` the one you are on; when they differ,
+  follow "The work issue already claimed? Adopt its branch." below, so the
+  work lands on the claimed branch. If more than one branch matches, stop and
+  ask, as `enter` refuses the same state.
 - **Ask consent** if you're not already isolated and the user hasn't stated a
   preference: "Would you like me to set up an isolated worktree for this? It
   protects your current branch from changes." Honor a declared preference
