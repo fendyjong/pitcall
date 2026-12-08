@@ -875,9 +875,8 @@ PY
         echo "  base AS OF WHEN IT RAN, and two branches can each add a" >&2
         echo "  differently-named migration claiming the same number, which git" >&2
         echo "  merges cleanly and leaves broken." >&2
-        echo "  'require branches to be up to date' in branch protection covers" >&2
-        echo "  this, but NOTHING HERE CAN OBSERVE WHETHER IT IS ENABLED, so" >&2
-        echo "  this step does not assume it." >&2
+        echo "  This is measured here with git against a freshly fetched $BASE," >&2
+        echo "  so it does not depend on a branch-protection rule." >&2
         echo "  Update the branch by merging $BASE into it -- never rebase: a" >&2
         echo "  rebase rewrites every sha a full-branch review covered. The merge" >&2
         echo "  changes the head sha, so it needs" >&2
@@ -901,6 +900,31 @@ PY
         echo "  across." >&2
         exit 1 ;;
     esac
+  }
+
+  # GitHub answers BEHIND only where the base requires up-to-date branches, so
+  # without that rule a branch missing the base would land (#95). Measured
+  # here with git instead: the PR's head must contain the freshly fetched base.
+  # Run before the wait and again just before the merge, not on every poll.
+  refuse_unless_contains_base() {
+    local failed rc=0
+    failed="git fetch --no-tags --quiet origin $BASE"
+    if git fetch --no-tags --quiet origin "$BASE"; then
+      if ! git cat-file -e "$PR_SHA^{commit}" 2>/dev/null; then
+        failed="git fetch --no-tags --quiet origin $BRANCH"
+        git fetch --no-tags --quiet origin "$BRANCH" || true
+      fi
+      if git cat-file -e "$PR_SHA^{commit}" 2>/dev/null; then
+        git merge-base --is-ancestor "origin/$BASE" "$PR_SHA" || rc=$?
+        [ "$rc" != 0 ] || return 0
+        [ "$rc" != 1 ] || refuse_if_unmergeable BEHIND
+        failed="git merge-base --is-ancestor origin/$BASE $PR_SHA"
+      fi
+    fi
+    # An unmeasured state is never a clean one.
+    echo "race: could not tell whether PR #$PR_NUM contains $BASE -- refusing to merge." >&2
+    echo "  failed: $failed" >&2
+    exit 1
   }
 
   # Read again once when the answer is UNKNOWN, because the FIRST view of a PR
@@ -928,6 +952,7 @@ PY
     fi
   fi
   refuse_if_unmergeable "$PR_MERGE_STATE"
+  refuse_unless_contains_base
 
   # -- 3. Wait for the required check, bounded -----------------------------
   # Bounded because an unbounded wait is a session that never ends, and a
@@ -1051,6 +1076,8 @@ PY
   #
   # Re-reading `headRefOid` here instead would only NARROW the window, and a
   # narrower race is the kind nobody reproduces afterwards.
+  # The base can move during a wait of up to thirty minutes.
+  refuse_unless_contains_base
   note "merging PR #$PR_NUM server-side (--merge, pinned to $PR_SHA)"
   if ! gh pr merge "$PR_NUM" --merge --match-head-commit "$PR_SHA"; then
     echo "race: gh refused the merge -- nothing landed." >&2
