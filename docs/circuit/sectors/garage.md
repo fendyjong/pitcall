@@ -48,6 +48,10 @@ joins it. Read when work touches `garage/`, `scripts/garage.py` or `docs/garage.
   to create the token file. (#63)
 - `/pitcall:setup` offers `garage init` once on a machine with no garage config and runs it
   only on the human's yes, with the values they name. (#63)
+- `/pitcall:garage` wraps `garage init`, `join`, `leave` (as `exit`), `boost`, `unboost` and
+  `status` and adds no behaviour of its own: `join` is always run dry first, and the session
+  never adds `--allow-public`, `--force` or a value the human did not give. `start` and
+  `stop` stay typed by hand. (#94)
 - Registration names carry a random 8-hex garage id, not the hostname, so a second machine's
   reconcile never deletes this one's runners and the hostname is not leaked. (#59 decision 13)
 - A job is served only when its `runs-on` label set equals a confirmed set, case-insensitive
