@@ -20,6 +20,8 @@ joins it. Read when work touches `garage/`, `scripts/garage.py` or `docs/garage.
   GitHub. (#59)
 - The recipe (`start`, `stop`, `exec`, `cleanup`) is the only part that knows about Docker or
   LXD; each runner has its own network and its own Docker. (#59 decision 6)
+- The LXD recipe checks a new runner's network before installing into it and, on failure,
+  prints the host firewall commands; pitcall never changes the host's firewall. (#64)
 - A joined repo is trusted like the operator's own code: its jobs share runners and caches with
   every other joined repo's. Public repos are refused without `--allow-public`, which still
   prints the fork pull request risk. (#59 decision 7, docs/garage.md)
