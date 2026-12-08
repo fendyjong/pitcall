@@ -154,6 +154,13 @@ def test_a_never_commit_entry_relative_to_the_root_is_enforced(repo, entry, comm
     assert "FAIL [never-commit]" in err
 
 
+def test_the_config_doc_says_what_normalising_drops_before_the_segment_rule():
+    doc = (ROOT / "docs" / "configuration.md").read_text()
+    row = next(l for l in doc.splitlines() if l.startswith("| `never_commit_paths` |"))
+    assert "after one leading `./` and any trailing `/` are dropped" in row
+    assert "`./gen` and `gen/` are accepted" in row
+
+
 def test_check_selects_and_orders(repo):
     code, out, _ = run(repo, "--base", "main",
                        "--check", "never-commit", "--check", "migrations")
