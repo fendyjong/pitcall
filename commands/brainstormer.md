@@ -142,7 +142,9 @@ settled under delegation.
    lines it changes, add the new ones to the sector they belong in (a new sector gets a
    row in `circuit.md`), each ending with the issue number. Run
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py check`, then commit it on the
-   issue's branch, so the rulings land with the work and not before it.
+   issue's branch, so the rulings land with the work and not before it. If the spec names
+   prototype pages, keep them in that worktree first, as `pitcall:prototype` says under
+   "Keeping them", and commit them beside the circuit lines.
 3. Send the director: the issue, the spec link and version, who approved it (your human
    partner, or you under delegation), the worktree and branch, what it depends on, and
    anything the racer must know, including what `RULES.md` asks for.
