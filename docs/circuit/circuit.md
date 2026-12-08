@@ -44,6 +44,10 @@ describes itself in its own config. (README.md)
   itself; `null` means "there is no such step". (docs/configuration.md)
 - `docs/configuration.md` is the one description of the config surface; `/pitcall:setup`
   executes it, and where they disagree the file is right. (docs/configuration.md)
+- `/pitcall:setup` writes a pitcall block between markers into the project's root
+  `CLAUDE.md`: a pointer that names skills and commands and copies nothing from them. It is
+  written when absent and rewritten only with `--force`; text outside the markers is never
+  touched. (#31)
 - Scripts need only `python3`, `git` and a signed-in `gh`, and use nothing outside the
   standard library. (README.md)
 - The plugin works with no other plugin installed: nothing names a skill or path that is not
