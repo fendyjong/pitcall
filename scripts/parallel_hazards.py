@@ -193,8 +193,79 @@ def submodule_paths(root: Path) -> list[str] | None:
     return [os.fsdecode(e.split(b"\n", 1)[1]) for e in r.stdout.split(b"\0") if b"\n" in e]
 
 
+def _pointer(root: Path, commit: str, path: str) -> str | None:
+    """The submodule commit `path` points at in `commit`, or None when it is no submodule."""
+    for entry in _git(root, "ls-tree", "-z", commit, "--", path).stdout.split(b"\0"):
+        info, _, name = entry.partition(b"\t")
+        mode, _, rest = info.partition(b" ")
+        if mode == b"160000" and os.fsdecode(name) == path:
+            return rest.split(b" ")[-1].decode()
+    return None
+
+
+def _present(sub: Path, sha: str) -> bool:
+    return _git(sub, "cat-file", "-e", f"{sha}^{{commit}}", ok=(0, 1, 128)).returncode == 0
+
+
+def _shallow(sub: Path) -> bool:
+    return _out(sub, "rev-parse", "--is-shallow-repository") == "true"
+
+
+def _submodule(root: Path, mb: str, path: str, fetch) -> tuple[str, str] | None:
+    """(status, sentence) for one submodule, or None when its pointer is fine."""
+    old, new = _pointer(root, mb, path), _pointer(root, "HEAD", path)
+    if not old or not new or old == new:
+        return None
+    move = f"{old[:8]} -> {new[:8]}"
+    sub = root / path
+    if not (sub / ".git").exists():
+        return ("NO VERDICT", f"{path}: the pointer moved {move} but the submodule is not "
+                f"checked out, so the move cannot be verified. Run git submodule update "
+                f"--init {path}.")
+    for sha in (old, new):
+        if _present(sub, sha) and not _shallow(sub):
+            continue
+        args = (["fetch", "--quiet", "--unshallow", "origin"] if _shallow(sub)
+                else ["fetch", "--quiet", "origin", sha])
+        try:
+            fetch(sub, args, FETCH_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            return ("NO VERDICT", f"{path}: cannot verify {move}: fetching {sha[:8]} timed "
+                    f"out. This is the network, not this branch. Do not bump the submodule "
+                    f"again; run the check again.")
+        if not _present(sub, sha):
+            return ("NO VERDICT", f"{path}: cannot verify {move}: {sha[:8]} is not in this "
+                    f"checkout and fetching it did not help. This is the environment, not "
+                    f"this branch. Do not bump the submodule again; run where the "
+                    f"submodule's history is complete.")
+    code = _git(sub, "merge-base", "--is-ancestor", old, new, ok=(0, 1)).returncode
+    if code == 0:
+        return None
+    if _shallow(sub):
+        # With the history between them missing, a true ancestor also exits 1.
+        return ("NO VERDICT", f"{path}: cannot verify {move}: the submodule's clone is "
+                f"shallow, so its history between them is missing and \"not an ancestor\" "
+                f"cannot be trusted. Do not bump the submodule again; run where the "
+                f"submodule's history is complete.")
+    return ("FAIL", f"{path}: the pointer moved {move}, which is not a fast-forward. "
+            f"Another branch has most likely advanced this submodule, and merging this "
+            f"would revert it. Update the submodule so it contains {old[:8]}, then bump again.")
+
+
 def check_submodules(root: Path, base: str, mb: str, fetch=default_fetch) -> Result:
-    return Result("OK", [])
+    try:
+        paths = submodule_paths(root)
+    except NoVerdict as exc:
+        return Result("NO VERDICT", [str(exc)])
+    fails, unknown = [], []
+    for path in paths or []:
+        try:
+            found = _submodule(root, mb, path, fetch)
+        except NoVerdict as exc:
+            found = ("NO VERDICT", f"{path}: {exc}")
+        if found:
+            (fails if found[0] == "FAIL" else unknown).append(found[1])
+    return _result(fails, unknown)
 
 
 def check_never_commit(root: Path, base: str, mb: str, paths: list[str]) -> Result:

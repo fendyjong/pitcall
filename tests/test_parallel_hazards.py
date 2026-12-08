@@ -289,3 +289,153 @@ def test_high_water_in_a_shallow_clone_is_no_verdict(mig, tmp_path):
     assert str(caught.value) == (
         f"db/0003_c.sql: the commit before {sha[:8]} is not in this clone (a shallow "
         f"clone), so the number cannot be checked. Run where the history is complete.")
+
+
+
+# --- submodules --------------------------------------------------------------
+
+class Sub:
+    """A submodule's own repository: c1 -> c2 -> c3 on main, `side` off c1."""
+
+    def __init__(self, path):
+        self.repo = new_repo(path)
+        self.c1 = commit(self.repo, {"f": "1\n"})
+        self.c2 = commit(self.repo, {"f": "2\n"})
+        self.c3 = commit(self.repo, {"f": "3\n"})
+        git(self.repo, "checkout", "-q", "-b", "side", self.c1)
+        self.side = commit(self.repo, {"f": "side\n"})
+        git(self.repo, "branch", "-q", "old", self.c1)
+        git(self.repo, "checkout", "-q", "main")
+
+
+def point(repo, sha, msg="move the pointer"):
+    git(repo, "update-index", "--cacheinfo", f"160000,{sha},sub")
+    git(repo, "commit", "-q", "-m", msg)
+
+
+@pytest.fixture
+def sub(tmp_path):
+    return Sub(tmp_path / "subrepo")
+
+
+@pytest.fixture
+def superproject(tmp_path, sub):
+    """`main` points `sub` at c1; the branch `work` is checked out from it."""
+    r = new_repo(tmp_path / "repo")
+    commit(r, {"README": "x\n"}, "init")
+    git(r, "submodule", "add", "-q", str(sub.repo), "sub")
+    point(r, sub.c1, "add sub")
+    git(r, "checkout", "-q", "-b", "work")
+    return r
+
+
+def shallow_checkout(repo, sub, *extra):
+    """Replace the submodule's checkout with a `--depth 1` clone."""
+    shutil.rmtree(repo / "sub")
+    git(repo, "clone", "-q", "--depth", "1", *extra, f"file://{sub.repo}", str(repo / "sub"))
+
+
+def submodules(repo, **kw):
+    return ph.check_submodules(repo, "main", merge_base(repo), **kw)
+
+
+def unverifiable(sub, sha):
+    return (f"sub: cannot verify {sub.c1[:8]} -> {sub.c3[:8]}: {sha[:8]} is not in this "
+            f"checkout and fetching it did not help. This is the environment, not this "
+            f"branch. Do not bump the submodule again; run where the submodule's history "
+            f"is complete.")
+
+
+def test_a_forward_bump_passes(superproject, sub):
+    point(superproject, sub.c2)
+    assert submodules(superproject) == ph.Result("OK", [])
+
+
+def test_a_pointer_moved_to_a_sibling_fails(superproject, sub):
+    git(superproject, "checkout", "-q", "main")
+    point(superproject, sub.c2)
+    git(superproject, "checkout", "-q", "-B", "work")
+    point(superproject, sub.side)
+    old8, new8 = sub.c2[:8], sub.side[:8]
+    assert submodules(superproject) == ph.Result("FAIL", [
+        f"sub: the pointer moved {old8} -> {new8}, which is not a fast-forward. Another "
+        f"branch has most likely advanced this submodule, and merging this would revert "
+        f"it. Update the submodule so it contains {old8}, then bump again."])
+
+
+def test_a_branch_behind_its_base_that_never_touched_the_submodule_passes(superproject, sub):
+    commit(superproject, {"other": "o\n"})
+    git(superproject, "checkout", "-q", "main")
+    point(superproject, sub.c2)
+    git(superproject, "checkout", "-q", "work")
+    assert submodules(superproject) == ph.Result("OK", [])
+
+
+def test_a_new_submodule_passes(tmp_path, sub):
+    r = new_repo(tmp_path / "repo")
+    commit(r, {"README": "x\n"}, "init")
+    git(r, "checkout", "-q", "-b", "work")
+    git(r, "submodule", "add", "-q", str(sub.repo), "sub")
+    git(r, "commit", "-q", "-m", "add sub")
+    assert submodules(r) == ph.Result("OK", [])
+
+
+def test_a_removed_submodule_passes(superproject):
+    git(superproject, "rm", "-q", "-f", "sub")
+    git(superproject, "commit", "-q", "-m", "remove sub")
+    assert submodules(superproject) == ph.Result("OK", [])
+
+
+def test_a_submodule_not_checked_out_is_no_verdict(superproject, sub):
+    point(superproject, sub.c2)
+    git(superproject, "submodule", "deinit", "-q", "-f", "sub")
+    assert submodules(superproject) == ph.Result("NO VERDICT", [
+        f"sub: the pointer moved {sub.c1[:8]} -> {sub.c2[:8]} but the submodule is not "
+        f"checked out, so the move cannot be verified. Run git submodule update --init sub."])
+
+
+def test_a_shallow_submodule_that_unshallows_passes(superproject, sub):
+    point(superproject, sub.c3)
+    shallow_checkout(superproject, sub)
+    assert git(superproject / "sub", "rev-parse", "--is-shallow-repository") == "true"
+    assert submodules(superproject) == ph.Result("OK", [])
+    assert git(superproject / "sub", "rev-parse", "--is-shallow-repository") == "false"
+
+
+def test_a_shallow_submodule_with_its_remote_removed_is_no_verdict(superproject, sub):
+    point(superproject, sub.c3)
+    shallow_checkout(superproject, sub)
+    git(superproject / "sub", "remote", "remove", "origin")
+    assert submodules(superproject) == ph.Result("NO VERDICT", [unverifiable(sub, sub.c1)])
+
+
+def test_both_commits_present_in_a_clone_still_shallow_is_no_verdict(superproject, sub):
+    point(superproject, sub.c3)
+    shallow_checkout(superproject, sub, "--no-single-branch")
+    git(superproject / "sub", "remote", "remove", "origin")
+    git(superproject / "sub", "cat-file", "-e", f"{sub.c1}^{{commit}}")
+    result = submodules(superproject)
+    assert result.status == "NO VERDICT"
+    assert result.problems == [
+        f"sub: cannot verify {sub.c1[:8]} -> {sub.c3[:8]}: the submodule's clone is "
+        f"shallow, so its history between them is missing and \"not an ancestor\" cannot "
+        f"be trusted. Do not bump the submodule again; run where the submodule's history "
+        f"is complete."]
+
+
+def test_a_fetch_that_times_out_is_no_verdict(superproject, sub):
+    point(superproject, sub.c3)
+    shallow_checkout(superproject, sub)
+
+    def stalls(subdir, args, timeout):
+        raise subprocess.TimeoutExpired(["git", *args], timeout)
+
+    assert submodules(superproject, fetch=stalls) == ph.Result("NO VERDICT", [
+        f"sub: cannot verify {sub.c1[:8]} -> {sub.c3[:8]}: fetching {sub.c1[:8]} timed "
+        f"out. This is the network, not this branch. Do not bump the submodule again; "
+        f"run the check again."])
+
+
+def test_no_gitmodules_is_ok(repo):
+    commit(repo, {"a": "a\n"})
+    assert submodules(repo) == ph.Result("OK", [])
