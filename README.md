@@ -32,7 +32,7 @@ Restart Claude Code, or run `/reload-plugins`, to load it. The install is per us
 add `--scope project` to the install line to record it in the repository's `.claude/settings.json`
 for everyone who works there.
 
-**What you get:** the skills `pitcall:brainstorming` and `pitcall:race`, the commands
+**What you get:** the skills `pitcall:brainstorming`, `pitcall:race` and `pitcall:prototype`, the commands
 `/pitcall:setup`, `/pitcall:spec-review`, `/pitcall:circuit`, `/pitcall:director`,
 `/pitcall:brainstormer`, `/pitcall:racer` and `/pitcall:garage`, and the scripts under
 `scripts/`. The scripts need
@@ -65,6 +65,13 @@ claude --plugin-dir ./pitcall
 ```
 
 That loads the checkout for one session only.
+
+### Upgrading to 0.22.0
+
+The visual companion is gone: its local server, its click-to-answer channel and its guide.
+`/pitcall:prototype` replaces it and serves nothing. A companion server still running from an
+older session stops by itself when idle. Its scratch, `.pitcall/brainstorm/` in each project,
+is no longer read and can be deleted.
 
 ### Upgrading to 0.21.1
 
@@ -291,6 +298,16 @@ do-NOT-proceed outcome, which is why it is not 0.
 The backticked fragment is what makes the comparison mechanical rather than a judgement, and an
 `Expected today:` line without one reads as *no failure was ever observed* — which is a refusal, not
 a detail.
+
+## Prototypes
+
+`/pitcall:prototype <what to draw>` draws a UI/UX prototype: complete HTML pages copied from
+three starter templates (a plain page, an application shell, a component sheet) and styled by
+one theme file that holds the project's look. `pitcall:brainstorming` offers it when a question
+is clearer shown than told. Drafts are scratch under `.pitcall/prototype/`; the pages a spec
+rests on are committed under `prototype/` on the work's branch. Nothing is served: a page is
+opened as a file, on the machine the session runs on. Pages load Tailwind from its CDN, so
+viewing one needs the internet.
 
 ## The team
 
