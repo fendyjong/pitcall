@@ -132,6 +132,16 @@ def test_a_wrongly_typed_never_commit_paths_is_a_config_error(repo):
     assert "never_commit_paths" in err
 
 
+@pytest.mark.parametrize("entry", ["", "./", "/", "/gen"])
+def test_a_never_commit_entry_that_enforces_nothing_is_a_config_error(repo, entry):
+    commit(repo, {"gen/x": "x\n"}, "generated")
+    write_config(repo, never_commit_paths=[entry])
+    code, _, err = run(repo, "--base", "main")
+    assert code == 2
+    assert "never_commit_paths" in err
+    assert repr(entry) in err
+
+
 def test_check_selects_and_orders(repo):
     code, out, _ = run(repo, "--base", "main",
                        "--check", "never-commit", "--check", "migrations")
@@ -289,7 +299,6 @@ def test_high_water_in_a_shallow_clone_is_no_verdict(mig, tmp_path):
     assert str(caught.value) == (
         f"db/0003_c.sql: the commit before {sha[:8]} is not in this clone (a shallow "
         f"clone), so the number cannot be checked. Run where the history is complete.")
-
 
 
 # --- submodules --------------------------------------------------------------
