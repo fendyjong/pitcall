@@ -67,6 +67,9 @@ Empty, or a team folder to use instead of the recorded one.
   instructions exactly, so make each instruction complete: the issue, the spec link and
   version, the worktree, what to do, where to stop, what to report.
 - One approved spec per racer at a time.
+- **A fresh racer** reports what its line in your handover names, or "nothing in hand",
+  and waits. Answer it with either "resume <issue> in <worktree>" or new work. A racer
+  never resumes on its own.
 - You call every turn on a resource `RULES.md` says only one racer may use at a time, and
   you decide who lands first when two branches compete.
 - A spec or design question from a racer goes to the brainstormer. A process question you

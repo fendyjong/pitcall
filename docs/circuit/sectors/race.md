@@ -35,6 +35,8 @@ format.
   is never re-dispatched. (skills/race/SKILL.md)
 - The ledger is the run's evidence: never rewritten and never moved mid-run; a stop marker is
   resolved only by a later line for the same subject. (#58, skills/race/SKILL.md)
+- A resume given a worktree reads only that worktree's ledger and never falls back to
+  scanning the others; with none given, the scan is unchanged. (#80)
 - `scripts/race-ledger` is the one parser of the ledger's line formats, and the skill's
   example is fed through it by the tests, so the two cannot drift. (skills/race/SKILL.md)
 - `qualifying` is a script separate from `race`, because it judges a plan before any run or
