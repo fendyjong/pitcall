@@ -44,6 +44,10 @@ describes itself in its own config. (README.md)
   itself; `null` means "there is no such step". (docs/configuration.md)
 - `docs/configuration.md` is the one description of the config surface; `/pitcall:setup`
   executes it, and where they disagree the file is right. (docs/configuration.md)
+- `/pitcall:setup` writes a pitcall block between markers into the project's root
+  `CLAUDE.md`: a pointer that names skills and commands and copies nothing from them. It is
+  written when absent and rewritten only with `--force`; text outside the markers is never
+  touched. (#31)
 - Scripts need only `python3`, `git` and a signed-in `gh`, and use nothing outside the
   standard library. (README.md)
 - The plugin works with no other plugin installed: nothing names a skill or path that is not
@@ -70,8 +74,9 @@ describes itself in its own config. (README.md)
 - User-facing names are F1 words a reader who never watched a race can still guess, with a
   glossary; skill and command descriptions keep plain words, because Claude picks a skill by
   its description, not its name. (#58)
-- pitcall edits nobody's settings, CLAUDE.md or memories; release notes say what users must
-  change themselves. (#58)
+- pitcall edits nobody's settings or memories, and touches a project's `CLAUDE.md` only
+  between the markers of its own block, which `/pitcall:setup` writes (#31); release notes say
+  what users must change themselves. (#58)
 - The skills are derived from obra/superpowers 6.3.0 under MIT, reorganised rather than
   vendored; `ATTRIBUTION.md` says what was taken. (ATTRIBUTION.md)
 
