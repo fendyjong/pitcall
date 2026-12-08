@@ -357,3 +357,21 @@ def test_out_lap_is_required(tmp_path):
     write(tmp_path, {"validate": "true", "default_branch": "main", "required_check": "ci"})
     with pytest.raises(RuntimeError, match="missing required key\\(s\\): out_lap"):
         lane_config.load_config(tmp_path)
+
+
+def test_migration_settings_names_its_caller_in_errors(tmp_path, monkeypatch):
+    _new_repo(tmp_path)
+    write(tmp_path, {**_COMPLETE, "migration_homes": "db"})
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(RuntimeError, match=r"^parallel hazards: migration_homes"):
+        lane_config.migration_settings("parallel hazards")
+
+
+def test_migration_settings_defaults_without_config(tmp_path, monkeypatch):
+    _new_repo(tmp_path)  # no config file
+    monkeypatch.chdir(tmp_path)
+    assert lane_config.migration_settings("x") == ([], lane_config.DEFAULT_MIGRATION_NUMBER)
+
+
+def test_normalize_path_strips_dot_slash_and_trailing_slash():
+    assert lane_config.normalize_path("./db/migrations/") == "db/migrations"
