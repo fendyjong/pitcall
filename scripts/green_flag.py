@@ -71,6 +71,10 @@ _EXPECTED = "Expected today:"
 #: contains a fence, which the documented format does.
 _FENCE = re.compile(r"^[ \t]*(`{3,})[^\n]*$")
 
+#: A level-1 or level-2 heading, on the stripped line. It ends the
+#: `## Failing check` section; `### ` and deeper are inside it (#29).
+_SECTION_END = re.compile(r"^##? ")
+
 _BACKTICKED = re.compile(r"`([^`]+)`")
 
 #: Bare tokens that mean something to a shell and nothing to `execve`. The
@@ -92,7 +96,14 @@ MAX_OUTPUT_CHARS = 4000
 
 
 def _section_lines(body):
-    """The lines following `HEADING`, or None when the body has no such section.
+    """The lines of the `HEADING` section, or None when the body has no such section.
+
+    The section runs from the line after the heading up to, not including, the
+    next level-1 or level-2 heading outside a fenced block -- or to the end of
+    the body when none follows, or when a fence opened in the section is never
+    closed. Without that end, a section with no `Expected today:` line of its
+    own read a later section's, and an issue could close on a failure nobody
+    observed (#29).
 
     Both readers of the section scan forward from here rather than searching the
     whole body. A body that quotes the documented example ABOVE its own section
@@ -101,12 +112,14 @@ def _section_lines(body):
     a fail-OPEN: the example's `Expected today:` fragment would satisfy a guard
     about a check the example never ran.
 
-    A heading INSIDE a fenced block is quoted text, not a section, for the same
-    reason: the documented example is a fenced block that contains this exact
-    heading, so pasting it would otherwise make the example the section.
+    A heading INSIDE a fenced block is quoted text, not a section and not a
+    section's end, for the same reason: the documented example is a fenced
+    block that contains this exact heading, so pasting it would otherwise make
+    the example the section.
     """
     lines = body.split("\n")
     fence = None
+    start = None
     for i, line in enumerate(lines):
         match = _FENCE.match(line)
         if match:
@@ -115,19 +128,25 @@ def _section_lines(body):
             elif len(match.group(1)) >= len(fence):
                 fence = None
             continue
-        if fence is None and line.strip() == HEADING:
-            return lines[i + 1:]
-    return None
+        if fence is not None:
+            continue
+        if start is None:
+            if line.strip() == HEADING:
+                start = i + 1
+        elif _SECTION_END.match(line.strip()):
+            return lines[start:i]
+    return None if start is None else lines[start:]
 
 
 def extract_command(body):
-    """The first fenced block under `HEADING`, or None.
+    """The first fenced block in the `HEADING` section, or None.
 
     Scans forward from the heading rather than searching the whole body, so a
     fenced block appearing EARLIER (a "What" section quoting an error, say) is
     not mistaken for the check. A block whose closing fence never arrives is
     not a command either: taking everything to end-of-body would execute the
-    rest of the issue.
+    rest of the issue. A block under a later heading is not the section's, so it
+    is not a command either.
     """
     lines = _section_lines(body)
     if lines is None:
@@ -152,10 +171,12 @@ def extract_command(body):
 
 
 def expected_fragments(body):
-    """Backticked fragments on the section's `Expected today:` line, in order.
+    """Backticked fragments on the section's own `Expected today:` line, in order.
 
     Bounded to the same forward scan `extract_command` makes, so the fragment
-    and the command always come from one section -- see `_section_lines`.
+    and the command always come from one section -- see `_section_lines`. A line
+    under a later heading is another section's, so a section with none of its
+    own records no failure.
 
     A line with no backticked fragment is treated as NO FAILURE RECORDED --
     which is what the close guard keys on. Comparing the whole free-text line
@@ -281,6 +302,10 @@ def run_check(command, cwd=None):
     Because there is no shell, a `|` or `2>&1` in the check would be passed to
     the program as a literal argument and the verdict derived from whatever it
     made of them. That is a silent wrong answer, so it refuses instead.
+
+    A quoted operator (`grep '&&' file`) is refused too: quoting is gone once the
+    line is split, so it cannot be told from a bare one. `cd` as the program is
+    refused with its own message; `cd` as an argument is just an argument.
     """
     try:
         argv = shlex.split(command)
@@ -290,6 +315,13 @@ def run_check(command, cwd=None):
         ) from exc
     if not argv:
         raise tracker.TrackerError("the check is empty.")
+    if Path(argv[0]).name == "cd":
+        raise tracker.TrackerError(
+            "the check's program is `cd`, a shell builtin, but checks run "
+            "WITHOUT a shell, so there is no directory to change. A check that "
+            "needs another directory needs a script, which the body can name "
+            "instead."
+        )
     operators = [token for token in argv if token in _SHELL_TOKENS]
     if operators:
         raise tracker.TrackerError(

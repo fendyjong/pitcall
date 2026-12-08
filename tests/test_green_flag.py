@@ -259,6 +259,74 @@ def test_run_check_keeps_an_operator_inside_a_token():
     assert output.strip() == "a|b"
 
 
+#: A section with a command and no `Expected today:` line of its own, followed
+#: by a later section carrying one. The later line must not be read (#29).
+BODY_LATER_FRAGMENT = """## Failing check
+
+```
+true
+```
+
+## Notes
+
+Expected today: FAILS with `boom`
+"""
+
+
+def test_a_later_sections_fragment_is_not_the_sections_own():
+    assert green_flag.expected_fragments(BODY_LATER_FRAGMENT) == []
+
+
+def test_a_later_sections_fragment_cannot_close_the_issue():
+    action, _ = green_flag.decide(
+        BODY_LATER_FRAGMENT, [LABEL], INSIDER, (0, "1 passed"))
+    assert action == "refuse"
+
+
+def test_a_later_sections_fenced_block_is_not_the_command():
+    body = "## Failing check\n\nno block here\n\n## Notes\n\n```\ntrue\n```\n"
+    assert green_flag.extract_command(body) is None
+
+
+def test_a_level_one_heading_ends_the_section():
+    body = BODY_LATER_FRAGMENT.replace("## Notes", "# Title")
+    assert green_flag.expected_fragments(body) == []
+
+
+def test_a_level_three_heading_does_not_end_the_section():
+    body = ("## Failing check\n\n```\ntrue\n```\n\n### Details\n\n"
+            "Expected today: FAILS with `boom`\n")
+    assert green_flag.expected_fragments(body) == ["boom"]
+
+
+def test_a_heading_inside_the_sections_fence_does_not_end_it():
+    body = ("## Failing check\n\n```\ntrue\n## not a heading\n```\n\n"
+            "Expected today: FAILS with `boom`\n")
+    assert green_flag.expected_fragments(body) == ["boom"]
+    assert green_flag.extract_command(body) == "true\n## not a heading"
+
+
+@pytest.mark.parametrize("command", ["cd scripts", "/usr/bin/cd scripts"])
+def test_run_check_refuses_cd_as_the_program(command):
+    """`cd` is a shell builtin; without a shell there is nothing to change."""
+    with pytest.raises(green_flag.tracker.TrackerError) as exc:
+        green_flag.run_check(command)
+    assert "cd" in str(exc.value)
+    assert "WITHOUT a shell" in str(exc.value)
+
+
+def test_run_check_allows_cd_as_an_argument():
+    returncode, output = green_flag.run_check("echo cd")
+    assert returncode == 0
+    assert output.strip() == "cd"
+
+
+def test_run_check_refuses_a_quoted_operator():
+    """Documented in the README: the quotes are gone once the line is split."""
+    with pytest.raises(green_flag.tracker.TrackerError):
+        green_flag.run_check("grep '&&' README.md")
+
+
 def _fake_tracker_run(calls, body=BODY, association=INSIDER, labels=None):
     def run(*args, **kwargs):
         calls.append(args)
