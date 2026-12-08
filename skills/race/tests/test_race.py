@@ -96,7 +96,7 @@ def write_ledger(plan_wt, laps_dispatched, laps_integrated, plan=PLAN, extra="")
     return ws
 
 
-def write_verdict(plan_wt, k=1, reviewed=None, since=None, word="CLEAN"):
+def write_verdict(plan_wt, k=1, reviewed=None, since=None, word="CLEAN", ws_name=SLUG):
     """A full-branch review's verdict file, where the reviewer writes it.
 
     Defaults describe the ordinary case: review #k covered the plan branch's
@@ -104,7 +104,7 @@ def write_verdict(plan_wt, k=1, reviewed=None, since=None, word="CLEAN"):
     commits after the fixture calls this again, exactly as a run must review a
     commit before it may ship it.
     """
-    ws = plan_wt / ".pitcall" / "race" / SLUG
+    ws = plan_wt / ".pitcall" / "race" / ws_name
     ws.mkdir(parents=True, exist_ok=True)
     reviewed = reviewed or git("rev-parse", "HEAD", cwd=plan_wt)
     since = since or git("merge-base", "origin/master", "HEAD", cwd=plan_wt)
@@ -1398,6 +1398,112 @@ def test_grid_refuses_a_commit_no_review_covered(run, gh):
     assert r.returncode == 1, r.stdout + r.stderr
     assert "rule 3" in r.stderr
     assert not calls(gh, "pr create"), "nothing is pushed or opened for an unreviewed commit"
+
+
+# ---------------------------------------------------------------------------
+# A direct change (#56): brainstorming's direct ending finishes with
+# `race <cmd> --direct` -- no plan, no ledger, no laps, no task branches. The
+# verdict chain, the pit pass and the merge are the race's own.
+# ---------------------------------------------------------------------------
+
+
+def direct(run):
+    """The run fixture turned into a direct change: no ledger, and a CLEAN
+    review of HEAD in the direct workspace. Call it again after any commit."""
+    shutil.rmtree(run["plan_wt"] / ".pitcall" / "race" / SLUG, ignore_errors=True)
+    branch = git("rev-parse", "--abbrev-ref", "HEAD", cwd=run["plan_wt"])
+    name = "direct-" + branch.replace("/", "-")
+    write_verdict(run["plan_wt"], ws_name=name)
+    return run["plan_wt"] / ".pitcall" / "race" / name
+
+
+def test_check_direct_passes_with_a_clean_review_and_no_ledger(run):
+    direct(run)
+    r = race(run["plan_wt"], "check", "--direct")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "race check: direct change on branch 'planbranch'" in r.stdout
+    assert "  direct change: no laps, no task branches" in r.stdout
+
+
+def test_check_direct_refuses_without_a_review(run):
+    (direct(run) / "final-review-1.md").unlink()
+    r = race(run["plan_wt"], "check", "--direct")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "rule 1" in r.stderr
+
+
+def test_check_direct_refuses_a_commit_the_last_review_did_not_see(run):
+    direct(run)
+    (run["plan_wt"] / "late.txt").write_text("changed after the review\n")
+    commit_path(run["plan_wt"], "late.txt", "a change after the last review")
+    r = race(run["plan_wt"], "check", "--direct")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "rule 3" in r.stderr
+
+
+def test_check_direct_refuses_in_a_worktree_that_holds_a_ledger(run):
+    """A run that dispatched a lap cannot skip the lap checks by switching flags."""
+    direct(run)
+    ledger = write_ledger(run["plan_wt"], [1], [1]) / "progress.md"
+    r = race(run["plan_wt"], "check", "--direct")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert (f"this worktree holds a race ledger ({ledger}) — a planned run "
+            "finishes with its plan file, never with --direct") in r.stderr
+
+
+def test_grid_direct_links_and_relabels_with_no_sweep_and_no_ledger(run, gh):
+    cut_for_issue(run, gh)
+    direct(run)
+    fail_ledger_step(gh, "closes")
+    r = race(run["plan_wt"], "grid", "--direct", env=gh["env"])
+    out = r.stdout + r.stderr
+    assert r.returncode == 0, out
+    assert (gh["dir"] / "body.txt").read_text().endswith("Closes #20")
+    assert label_edits(gh) == ["issue edit 20 --add-label status:in-review",
+                               "issue edit 20 --remove-label status:ongoing"]
+    assert "## Sweep" not in out and "## Sweep" not in (gh["dir"] / "body.txt").read_text()
+    assert "the sweep section was not added" not in out
+    assert "'race-ledger closes' exited" not in out
+    assert "'race finish --direct'" in r.stdout
+
+
+def test_grid_direct_reports_an_unchosen_closing_keyword(run, gh):
+    cut_for_issue(run, gh)
+    commit_message(run, gh, "explain the parser\n\nthe old note said Closes #77 here")
+    direct(run)
+    fail_ledger_step(gh, "closes")
+    r = race(run["plan_wt"], "grid", "--direct", env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "closing keyword for #77" in r.stdout, r.stdout
+    assert "'race-ledger closes' exited" not in r.stdout + r.stderr
+
+
+def test_finish_direct_merges_with_a_pit_pass(run, gh):
+    direct(run)
+    write_pit_pass(run, gh["head"])
+    r = race(run["plan_wt"], "finish", "--direct", env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert merges(gh), "the PR was never merged"
+    assert "race pack-down --direct" in r.stdout
+
+
+def test_finish_direct_refuses_without_a_pit_pass(run, gh):
+    direct(run)
+    r = race(run["plan_wt"], "finish", "--direct", env=gh["env"])
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "no pit pass" in r.stderr
+    assert merges(gh) == []
+
+
+def test_pack_down_direct_removes_the_workspace_only(run):
+    ws = direct(run)
+    git("push", "-q", "origin", "planbranch:master", cwd=run["plan_wt"])
+    r = race(run["plan_wt"], "pack-down", "--direct")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert not ws.exists()
+    assert git("branch", "--list", f"{SLUG}-t1", cwd=run["main"]) != ""
+    assert git("branch", "--list", f"{SLUG}-t2", cwd=run["main"]) != ""
+    assert "git worktree remove --force" in r.stdout
 
 
 # ---------------------------------------------------------------------------

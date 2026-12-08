@@ -221,3 +221,38 @@ def test_review_package_rejects_a_bad_base(repo):
     )
     assert r.returncode == 2
     assert "bad BASE" in r.stderr
+
+
+def test_workspace_direct_names_the_branch_with_slashes_replaced(repo):
+    repo.git("checkout", "-q", "-b", "feat/56-x")
+    r = run_script("race-workspace", "--direct", cwd=repo.path, env=repo.env)
+    assert r.returncode == 0, r.stderr
+    lines = r.stdout.strip().splitlines()
+    assert len(lines) == 1
+    want = (repo.path / ".pitcall" / "race" / "direct-feat-56-x").resolve()
+    assert Path(lines[0]) == want
+    assert want.is_dir()
+    assert (repo.path / ".pitcall" / "race" / ".gitignore").read_text() == "*\n"
+
+
+def test_workspace_direct_refuses_a_detached_head(repo):
+    repo.git("checkout", "-q", "--detach")
+    r = run_script("race-workspace", "--direct", cwd=repo.path, env=repo.env)
+    assert r.returncode == 2
+    assert "race-workspace: --direct needs a branch; HEAD is detached" in r.stderr
+
+
+def test_review_package_direct_writes_into_the_direct_workspace(repo):
+    repo.git("checkout", "-q", "-b", "feat/56-x")
+    base = repo.git("rev-parse", "HEAD").stdout.strip()
+    (repo.path / "one.txt").write_text("one\n")
+    repo.git("add", "-A")
+    repo.git("commit", "-qm", "feat: add one")
+    head = repo.git("rev-parse", "HEAD").stdout.strip()
+
+    r = run_script("review-package", "--direct", base, head, cwd=repo.path, env=repo.env)
+    assert r.returncode == 0, r.stderr
+    written = Path(r.stdout.split()[1].rstrip(":"))
+    ws = (repo.path / ".pitcall" / "race" / "direct-feat-56-x").resolve()
+    assert written.parent.resolve() == ws
+    assert "feat: add one" in written.read_text()

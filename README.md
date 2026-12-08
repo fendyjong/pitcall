@@ -64,6 +64,13 @@ claude --plugin-dir ./pitcall
 
 That loads the checkout for one session only.
 
+### Upgrading to 0.21.0
+
+- A direct bounded change (`bounded_via_wdd` `false` or unset) now needs a work issue and ends in a
+  merged PR: full-branch review, pit lane, `race finish --direct`, `race pack-down --direct`. This
+  holds in a project with `branch_prefix` and `worktree_dir` set. Other projects end at the commit
+  as before, and the short design says so (#56).
+
 ### Upgrading to 0.20.3
 
 - `qualifying` now checks migration numbers only in the folders `migration_homes` lists. Before,
@@ -170,7 +177,7 @@ to recognise the right value in a project that has never seen this tool.
 hand from this repository's checkout, as below; the skills also run them inside the projects
 they drive, spelled `${CLAUDE_PLUGIN_ROOT}/scripts/enter.py`,
 `${CLAUDE_PLUGIN_ROOT}/scripts/red_flag.py` and `${CLAUDE_PLUGIN_ROOT}/scripts/file.py` —
-brainstorming's through-race bounded ending claims its work issue with `enter`, and
+brainstorming's bounded endings claim their work issue with `enter`, and
 the race files what its sweep did not take with `file`, and clears a block its
 sweep fixed with `red_flag`:
 
@@ -321,6 +328,9 @@ polls the joined repos for queued jobs and registers a one-job runner for whiche
 is. It is off until you start it:
 
 `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/garage.py init|start|stop|status|join|leave|boost|unboost`
+
+In a session, `/pitcall:garage <init|join|exit|boost|unboost|status>` runs the same commands;
+`join` shows what joining means before it asks.
 
 [`docs/garage.md`](docs/garage.md) covers the token it needs, the machine config, the Docker and
 LXD recipes, joining a repo, what `status` shows, and the acceptance check to run on a real

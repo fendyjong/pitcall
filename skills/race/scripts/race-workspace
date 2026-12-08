@@ -24,12 +24,30 @@
 # at .pitcall/race/ keeps every plan's workspace out of `git status` and out
 # of accidental commits, without modifying any tracked file.
 #
-# Usage: race-workspace PLAN_FILE
+# Usage: race-workspace PLAN_FILE | --direct
+# --direct is for brainstorming's direct ending: no plan, so the workspace is
+# keyed by the current branch (.pitcall/race/direct-<branch>/); the
+# task-worktree guard does not apply.
 set -euo pipefail
 
 if [ $# -ne 1 ]; then
-  echo "usage: race-workspace PLAN_FILE" >&2
+  echo "usage: race-workspace PLAN_FILE | --direct" >&2
   exit 2
+fi
+
+if [ "$1" = "--direct" ]; then
+  root=$(git rev-parse --show-toplevel)
+  branch=$(git rev-parse --abbrev-ref HEAD)
+  if [ "$branch" = "HEAD" ]; then
+    echo "race-workspace: --direct needs a branch; HEAD is detached" >&2
+    exit 2
+  fi
+  base="$root/.pitcall/race"
+  dir="$base/direct-${branch//\//-}"
+  mkdir -p "$dir"
+  printf '*\n' > "$base/.gitignore"
+  cd "$dir" && pwd
+  exit 0
 fi
 
 plan=$1

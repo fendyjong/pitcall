@@ -37,6 +37,8 @@
 #                              # for green, merge server-side, clear the claim
 #                              # label, fast-forward the main checkout
 #   race pack-down PLAN_FILE   # AFTER the PR merges: branches + worktrees + workspace
+#   race <cmd>     --direct    # brainstorming's direct ending: no plan, no ledger,
+#                              # no laps; refused where a ledger exists (#56)
 #
 # Exit: 0 ok | 1 verification failed, or merge refused (nothing landed)
 #       2 usage or wrong location
@@ -50,11 +52,12 @@ CMD="${1:-}"; PLAN="${2:-}"
 case "$CMD" in check|grid|finish|pack-down) ;; *)
   sed -n '/^# Usage:/,/^$/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac
-[ -n "$PLAN" ] || { echo "race: PLAN_FILE required" >&2; exit 2; }
+[ -n "$PLAN" ] || { echo "race: PLAN_FILE or --direct required" >&2; exit 2; }
+DIRECT=0; [ "$PLAN" = "--direct" ] && DIRECT=1
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(git rev-parse --show-toplevel)"
-SLUG="$(basename "$PLAN" .md)"
+SLUG="$(basename -- "$PLAN" .md)"
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 
 # ---------------------------------------------------------------------------
@@ -468,8 +471,9 @@ report_unchosen_keywords() {
     note "could not read the branch's commit messages -- closing keywords checked in the PR body only."
   fi
 
+  # A direct change has no ledger and no sweep: only its own issue is subtracted.
   rc=0
-  listed="$("$HERE/race-ledger" closes "$LEDGER")" || rc=$?
+  [ "$DIRECT" = 1 ] || listed="$("$HERE/race-ledger" closes "$LEDGER")" || rc=$?
   if [ "$rc" != 0 ]; then
     listed=""
     note "'race-ledger closes' exited $rc -- the sweep's own numbers may appear below."
@@ -503,9 +507,21 @@ bad()  { printf '  FAIL: %s\n' "$*" >&2; fail=1; }
 # ---------------------------------------------------------------------------
 WORKSPACE="$("$HERE/race-workspace" "$PLAN")"
 LEDGER="$WORKSPACE/progress.md"
-echo "race $CMD: plan '$SLUG' on branch '$BRANCH'"
+if [ "$DIRECT" = 1 ]; then
+  echo "race $CMD: direct change on branch '$BRANCH'"
+else
+  echo "race $CMD: plan '$SLUG' on branch '$BRANCH'"
+fi
 
-if [ ! -f "$LEDGER" ]; then
+if [ "$DIRECT" = 1 ]; then
+  # A run that dispatched a lap must not skip the lap and task-branch checks
+  # by switching flags (#56).
+  for l in "$ROOT"/.pitcall/race/*/progress.md; do
+    if [ -f "$l" ]; then
+      bad "this worktree holds a race ledger ($l) — a planned run finishes with its plan file, never with --direct"
+    fi
+  done
+elif [ ! -f "$LEDGER" ]; then
   bad "no ledger at $LEDGER — this run never dispatched a lap"
 else
   head -1 "$LEDGER" | grep -qF "$PLAN" || bad "ledger's first line names a different plan — that is another run's, never yours to finish"
@@ -547,8 +563,11 @@ fi
 # Every task branch must already be an ancestor of the plan branch. A lap whose
 # integrator died after writing its ledger line leaves the line and not the
 # merge; nothing else in the workflow would notice.
-task_branches="$(git for-each-ref --format='%(refname:short)' "refs/heads/${SLUG}-t*" || true)"
-if [ -n "$task_branches" ]; then
+task_branches=""
+[ "$DIRECT" = 1 ] || task_branches="$(git for-each-ref --format='%(refname:short)' "refs/heads/${SLUG}-t*" || true)"
+if [ "$DIRECT" = 1 ]; then
+  note "direct change: no laps, no task branches"
+elif [ -n "$task_branches" ]; then
   not_merged=0
   for b in $task_branches; do
     git merge-base --is-ancestor "$b" HEAD 2>/dev/null || {
@@ -598,7 +617,7 @@ grid)
     pr="$(gh pr view "$BRANCH" --json number -q .number 2>/dev/null || true)"
     attach_closing_keyword "${pr:-}"
     mark_in_review "${pr:-}"
-    attach_sweep_section "${pr:-}"
+    [ "$DIRECT" = 1 ] || attach_sweep_section "${pr:-}"
     report_unchosen_keywords "${pr:-}"
   fi
   echo ""
