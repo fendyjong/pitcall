@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style type="text/tailwindcss">
+  @theme inline {
+    --color-bg: var(--bg); --color-surface: var(--surface); --color-ink: var(--ink);
+    --color-muted: var(--muted); --color-line: var(--line); --color-brand: var(--brand);
+    --color-on-brand: var(--on-brand); --color-danger: var(--danger); --color-ok: var(--ok);
+    --radius-box: var(--radius); --font-sans: var(--font);
+  }
+</style>
+<link rel="stylesheet" href="theme.css">
+<title>App shell</title>
+</head>
+<body class="min-h-screen flex">
+  <aside class="w-60 shrink-0 border-r border-line bg-surface p-4 space-y-6">
+    <div class="text-lg font-semibold">Product</div>
+    <nav class="space-y-1">
+      <a class="nav-item" aria-current="page" href="#">Overview</a>
+      <a class="nav-item" href="#">Items</a>
+      <a class="nav-item" href="#">Settings</a>
+    </nav>
+  </aside>
+  <div class="flex-1 min-w-0">
+    <header class="flex items-center justify-between border-b border-line bg-surface px-8 py-4">
+      <h1 class="text-xl font-semibold">Overview</h1>
+      <button class="btn btn-primary">Primary action</button>
+    </header>
+    <main class="p-8 space-y-6">
+      <div class="grid grid-cols-3 gap-6">
+        <section class="card"><div class="hint">Metric</div><div class="text-2xl font-semibold">128</div></section>
+        <section class="card"><div class="hint">Metric</div><div class="text-2xl font-semibold">42</div></section>
+        <section class="card"><div class="hint">Metric</div><div class="text-2xl font-semibold">7</div></section>
+      </div>
+      <section class="card">
+        <table class="table">
+          <thead><tr><th>Name</th><th>Status</th><th>Updated</th></tr></thead>
+          <tbody>
+            <tr><td>First item</td><td><span class="badge badge-ok">Active</span></td><td class="hint">Today</td></tr>
+            <tr><td>Second item</td><td><span class="badge">Draft</span></td><td class="hint">Yesterday</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

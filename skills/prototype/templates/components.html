@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style type="text/tailwindcss">
+  @theme inline {
+    --color-bg: var(--bg); --color-surface: var(--surface); --color-ink: var(--ink);
+    --color-muted: var(--muted); --color-line: var(--line); --color-brand: var(--brand);
+    --color-on-brand: var(--on-brand); --color-danger: var(--danger); --color-ok: var(--ok);
+    --radius-box: var(--radius); --font-sans: var(--font);
+  }
+</style>
+<link rel="stylesheet" href="theme.css">
+<title>Components</title>
+</head>
+<body class="min-h-screen">
+  <main class="mx-auto max-w-4xl p-8 space-y-8">
+    <h1 class="text-2xl font-semibold">Components</h1>
+    <section class="card space-y-3">
+      <h2 class="font-semibold">Colours</h2>
+      <div class="flex gap-3 text-xs">
+        <div class="size-16 rounded-box bg-brand"></div>
+        <div class="size-16 rounded-box bg-ink"></div>
+        <div class="size-16 rounded-box bg-muted"></div>
+        <div class="size-16 rounded-box bg-line"></div>
+        <div class="size-16 rounded-box bg-ok"></div>
+        <div class="size-16 rounded-box bg-danger"></div>
+      </div>
+    </section>
+    <section class="card space-y-3">
+      <h2 class="font-semibold">Type</h2>
+      <p class="text-3xl font-semibold">Heading one</p>
+      <p class="text-xl font-semibold">Heading two</p>
+      <p>Body text in the project's font.</p>
+      <p class="hint">Hint text.</p>
+    </section>
+    <section class="card space-y-3">
+      <h2 class="font-semibold">Buttons</h2>
+      <div class="flex flex-wrap gap-3">
+        <button class="btn btn-primary">Primary</button>
+        <button class="btn">Secondary</button>
+        <button class="btn btn-danger">Danger</button>
+        <button class="btn btn-primary" disabled>Disabled</button>
+        <button class="btn btn-primary px-8">Wide</button>
+      </div>
+    </section>
+    <section class="card grid grid-cols-2 gap-6">
+      <h2 class="col-span-2 font-semibold">Fields</h2>
+      <div><label class="label" for="a">Label</label><input class="field" id="a" placeholder="Placeholder"><p class="hint">Hint text.</p></div>
+      <div><label class="label" for="b">With an error</label><input class="field" id="b" aria-invalid="true" value="Wrong value"><p class="hint hint-error">What is wrong and how to fix it.</p></div>
+    </section>
+    <section class="card space-y-3">
+      <h2 class="font-semibold">Badges</h2>
+      <span class="badge">Draft</span> <span class="badge badge-ok">Active</span>
+    </section>
+  </main>
+</body>
+</html>
