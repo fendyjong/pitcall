@@ -74,8 +74,9 @@ describes itself in its own config. (README.md)
 - User-facing names are F1 words a reader who never watched a race can still guess, with a
   glossary; skill and command descriptions keep plain words, because Claude picks a skill by
   its description, not its name. (#58)
-- pitcall edits nobody's settings, CLAUDE.md or memories; release notes say what users must
-  change themselves. (#58)
+- pitcall edits nobody's settings or memories, and touches a project's `CLAUDE.md` only
+  between the markers of its own block, which `/pitcall:setup` writes (#31); release notes say
+  what users must change themselves. (#58)
 - The skills are derived from obra/superpowers 6.3.0 under MIT, reorganised rather than
   vendored; `ATTRIBUTION.md` says what was taken. (ATTRIBUTION.md)
 
