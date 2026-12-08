@@ -35,8 +35,12 @@ Claiming, blocking and filing issues, and the green-flag path. Read when work to
   fails today and passes when done, with an `Expected today:` line holding the failure's
   distinguishing text in backticks. Without the backticked fragment no failure was ever
   observed, which is a refusal. (README.md)
+- The `## Failing check` section ends at the next level-1 or level-2 heading outside a code
+  fence; its command and its `Expected today:` line are read from inside it only. (#29)
 - The check runs without a shell, one program and its arguments, bounded to 300 seconds; an
   unmeasured check is never a passed one. (README.md)
+- A check whose program is `cd`, or that carries a shell operator as a whole argument, quoted
+  or not, is refused. (#29)
 - `green_flag.py`'s outcomes are told apart by exit status: 0 proceed, 3 closed as already
   resolved, 1 refused. Close is a do-not-proceed outcome, which is why it is not 0. (README.md)
 

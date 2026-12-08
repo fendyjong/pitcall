@@ -246,7 +246,9 @@ explaining itself.
 
 **The check runs without a shell** — one program plus its arguments. No pipes, redirects, `&&`,
 `;` or `cd`: those are shell syntax, and a check carrying one is refused rather than run with the
-operator passed through as a literal argument. A check that genuinely needs a shell needs a script,
+operator passed through as a literal argument. An operator passed as a quoted argument
+(`grep '&&' README.md`) is refused as well, because the quotes are gone by the time the check is
+tested; such a check names a script instead. A check that genuinely needs a shell needs a script,
 which the fenced block can name instead — a script in the project the check runs against,
 `./tools/check-widget.sh`, not one from this plugin. The check is also bounded to **300 seconds**;
 a check that outruns that is a refusal, because an unmeasured check is never a passed one.
