@@ -29,6 +29,8 @@ run its command: the sessions message each other by those names.
 4. The director gives it to a free racer, at the same time as every other approved spec
    that touches separate files and depends on nothing unlanded. It takes each spec as
    handed over and never splits or changes one. Each racer races its issue and lands it.
+   A spec set back to draft, because you changed a ruling it rests on, waits until you
+   approve it again.
 5. The racer reports the pull request and every follow-up issue to the director. The
    director tells you the racer is ready to be cleared.
 6. You run `/clear` in that racer and then `/pitcall:racer N` again. One session cannot
@@ -76,7 +78,7 @@ project:
 |---|---|---|
 | `RULES.md` | you; a session writes in an answer you gave | this project's own rules: the board, what only one racer may use at a time, what is reserved for you, the rules a racer must carry |
 | `HANDOVER-director.md` | the director | the `command:` mark, then the state of the default branch, one line per racer, the order of work, approved specs waiting |
-| `HANDOVER-brainstormer.md` | the brainstormer | the `command:` mark, then how you want to be worked with, what was approved, where each unfinished spec stands |
+| `HANDOVER-brainstormer.md` | the brainstormer | the `command:` mark, then how you want to be worked with, what was approved, where each unfinished spec stands, changed decisions that have not landed |
 
 A racer writes no handover. It resumes from its race ledger and its worktree, the ones
 the director names.

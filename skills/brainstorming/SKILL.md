@@ -450,8 +450,14 @@ A ruling can be wrong from the start, or right once and wrong now, and your huma
 may change any of them. What they should not have to do is remember everything that rests
 on it. So when they say a ruling changes, in conversation or in answer to a spec review:
 
-1. **Name it:** the circuit line, and the reference its citations use (its issue number,
-   or the issue number with the project's own handle).
+1. **Name it:** the circuit line, and the reference its citations use: each issue the line
+   cites (the issue number, or the issue number with the project's own handle). A line
+   that cites several issues has several references: do steps 2 and 3 for each, ask in step
+   4 which of them the change replaces, and read "the reference" and "the old issue" in
+   steps 5 to 7 as each of those. A line that cites no issue has none: find what
+   rests on it by searching the tracked files and the open issues for its own words, say
+   that the list was made by hand, and leave out what steps 6 and 7 say about
+   `retired.md` and the old issue.
 2. **List what rests on it before you write anything:**
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py cites '<reference>'`. Exit 1 → it
    names what it could not search: make that searchable (check out the submodule, sign in
@@ -466,20 +472,33 @@ on it. So when they say a ruling changes, in conversation or in answer to a spec
      a migration that has run, a release note or a saved plan.
 
    **And every open issue that cites it:** a spec that rests on the old ruling (say
-   whether it is a draft, approved or being raced), or a mention that needs nothing.
+   whether it is a draft, approved or being raced), a green-flag issue that rests on it,
+   or a mention that needs nothing.
 4. **Show your human partner the lists with their counts, and ask whether to go on.**
-   They may narrow the change or drop it. Until they answer, write nothing. Their yes
-   also means that no open spec resting on the old ruling is built as it stands: each is
-   brought to the new ruling and approved by them again. Say which ones; in a team, tell
-   the director to hold them.
-5. **Write one spec for all of it.** Too large for one → a parent issue with sub-issues,
-   each taking its share of the changes list. The spec has a section `## Decision changed`
+   Name each open spec that rests on the old ruling: their yes withdraws its approval.
+   Name a green-flag issue that rests on it too; what becomes of it is their call. Where
+   the line cites several issues, ask which of them the change replaces. For a spec that
+   is being raced, ask in the same question whether its race stops now or lands first. One
+   that lands first keeps its approval: when it has landed, make the lists again and show
+   what it added, before you write the spec for the change. They may narrow the change or
+   drop it. Until they answer, write nothing.
+
+   After their yes, file the issue for the change at once, so that it has its number.
+   Set the status line of each approved spec they named, other than one that lands
+   first, to `draft — rests on a ruling that #<n> changes` and bump its version. It now
+   depends on #<n>, so it waits for #<n> to land like any spec that depends on unlanded
+   work, and your human partner approves it again once it follows the new ruling. As with
+   any edit after approval, a race of that spec stops; it plans again from the new version
+   once that is approved and #<n> has landed.
+5. **Write one spec for all of it.** Changing a ruling is architectural whatever its
+   size: it always gets a spec and a race. The spec has a section `## Decision changed`
    with the old line quoted from the circuit, the new ruling in your human partner's
    words, the three lists by path, and whether the reference is retired: it is when the
    stays list is empty. Every place in the changes list is changed to follow the new
    ruling and to cite the new issue; one inside a submodule is changed in the submodule's
-   own repository, and the work moves the pointer. A changed ruling always gets a spec:
-   it is never ended directly.
+   own repository, and the work moves the pointer. Too large for one spec → ask your
+   human partner how to stage it. There is no rule for that yet, so do not share the
+   change out into sub-issues on your own.
 6. **The circuit changes on the work's branch:** the old line is replaced by the new one,
    ending with the new issue. A retired reference also gets a line in `retired.md` in the
    circuit folder, in one of these two forms:
@@ -490,23 +509,29 @@ on it. So when they say a ruling changes, in conversation or in answer to a spec
    ```
 
    From then on `circuit.py check` fails when a tracked file outside the kept paths cites
-   it, so a branch that was already under way cannot bring it back. That line is the
-   work's last change, and the spec lists it as such: the check fails until the last
-   citation is gone. With sub-issues, one of them carries both the circuit line and the
-   `retired.md` line and depends on every other, so it lands last; say so when you list
-   them. No circuit → this step does nothing.
+   it, so a branch that was already under way and brings it back fails the check. The
+   `retired.md` line is the work's last change, and
+   the spec lists it as such: the check fails until the last citation is gone. No circuit
+   → this step does nothing.
 7. **When the spec is approved, mark the old issue** with a comment:
    `Replaced, YYYY-MM-DD: <the old ruling in one line>. The new ruling is in #<n>.` The
    ruling changed when your human partner approved the change, so a later reader of that
-   issue is told from that day. If the change is dropped afterwards, say so in a second
-   comment on the same issue.
+   issue is told from that day.
+
+   If the change is dropped before any of it has landed: where the `Replaced,` comment is
+   already there, edit it so that it starts `Dropped, YYYY-MM-DD:` in front of its old
+   text. Tell your human partner which specs still wait for their approval, since dropping
+   the change does not give it back, and, in a team, tell the director that they no longer depend on
+   #<n>. Once something has landed, going back is a new change of
+   the ruling.
 
 Until the work lands, the code and the circuit still follow the old ruling. Write nothing
 new that rests on it.
 
 The spec's acceptance says what `cites '<reference>'` prints under `circuit:` and
 `tracked files:` once the work is done: the stays and kept places and the `retired.md`
-line, and nothing else. Its `open issues:` part is not the race's to change.
+line, and nothing else. Its `open issues:` part is not the race's to change. For a ruling
+with no reference, the acceptance names the changed places by path.
 
 **Understanding the idea:**
 

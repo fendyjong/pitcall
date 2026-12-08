@@ -95,21 +95,27 @@ It changes nothing. It exits 0 when it searched everything, also when nothing ci
 reference. What it could not search (a submodule that is not checked out, the open issues
 when GitHub cannot be read) it names on a `NOT SEARCHED` line, and it exits 1.
 
-It searches the checkout it runs in and the open issues. Other branches and closed issues
-are not searched. A citation written as a link is found by asking for that form
+It searches the checkout it runs in and the open issues. Other branches, closed issues and
+binary files are not searched. A citation written as a link is found by asking for that form
 (`cites 'issues/74'`). One that a line break splits in two is not found; for a reference of
 several words, a closing line counts the lines that cite its first word without the rest.
 
 ## When a decision changes
 
-Any ruling may be changed by the person who made it. What makes that safe is in three
-places:
+Any ruling may be changed by the person who made it. This is what makes that safe:
 
 - **Before anything is written,** the session lists what cites the ruling with
   `circuit.py cites` and shows it. Each citation in a file is sorted: it changes, it stays
   (the same reference, another ruling), or it is kept (a file that is never edited again).
-  An open spec that rests on the old ruling is not built as it stands: it is brought to the
-  new ruling and approved again.
+- **An open spec that rests on the old ruling loses its approval** when the person says yes
+  to the change, each one named to them first. Its status line goes back to draft with the
+  reason; it then depends on the change's issue, and it is approved again once it follows
+  the new ruling. For one being raced, they choose: its race stops, or it lands first
+  and the lists are made again.
+- **A ruling whose line cites no issue** has no reference. What rests on it
+  is found by searching for its words, by hand, and nothing is retired.
+- **A change too large for one spec** is staged as the person says. There is no rule for
+  that yet.
 - **On the work's branch,** the circuit line is replaced, and every place in the changes
   list follows the new ruling and cites the new issue.
 - **Afterwards,** a reference that was replaced whole is listed in `retired.md`, beside
@@ -122,14 +128,18 @@ places:
 
   `circuit.py check` then fails, with one line per place, when a tracked file cites a
   listed reference outside its kept paths (a path is kept when it equals one or lies under
-  it). `retired.md` itself is not searched, and neither are submodules: `check` gives the
-  same answer in every checkout. A line of `retired.md` that starts with `- ` and is not in
-  one of the two forms is itself a problem.
+  it, counted from the checkout's root). `retired.md` itself is not searched, and neither
+  are submodules: `check` gives the same answer in every checkout. Binary files are not
+  searched, by `check` or by `cites`, so `check` never fails on a line `cites` did not
+  list. A line of `retired.md` that starts with `- ` and is not in one of the two forms is
+  itself a problem.
 
 A branch that was under way when the decision changed can bring the old citation back;
 with `check` in the project's CI, it cannot land. The old issue also gets a comment that
 starts `Replaced,` and names the issue holding the new ruling, from the day the change is
-approved. Until the work lands, the code and the circuit still follow the old ruling.
+approved; when a change is dropped before any of it landed, that comment is edited to
+start `Dropped,`. Until the work lands, the code and the circuit still follow the old
+ruling.
 
 A reference that still stands for other rulings is not retired: its citations are sorted
 in the spec, and nothing guards them afterwards.

@@ -129,8 +129,13 @@ The parallel work is yours. The brainstormer does not plan it.
   on an issue that has not landed.** This is the race's own rule for a lap, applied to
   issues. Read each approved spec for what it touches and what it depends on.
 - Give every free racer an approved spec at once. Hold a spec back only when it depends
-  on an unlanded issue or shares files with a race in progress, and hand it out as soon
-  as that lands.
+  on an unlanded issue, shares files with a race in progress, or its status line no longer
+  says approved; hand it out as soon as that is settled. The brainstormer sets a spec back
+  to draft when your human partner changes a ruling it rests on, and tells you; from then
+  on it also depends on the issue that changes the ruling. It races only when it is
+  approved again and that issue has landed, even if it was handed over to you earlier. If
+  a racer is racing that spec, pass it on at once: the race stops, and plans again from
+  the new version when both hold.
 - A racer waiting while approved work exists is the thing to fix: reorder what is handed
   out, and what is brainstormed next.
 

@@ -97,19 +97,28 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
   the circuit, in the tracked files with every checked-out submodule, and in the open
   issues. It changes nothing, knows no project's reference scheme, and guesses no kind of
   file. (#127)
-- `cites` never shows a complete answer it does not have: what it could not search it names
-  on a `NOT SEARCHED` line, and it exits 1. (#127)
+- `cites` searches the tracked text files of one checkout, its checked-out submodules
+  included, and the bodies and comments of the open issues. A part of that it could not
+  search (a submodule that is not checked out, issues it could not read) it names on a
+  `NOT SEARCHED` line, and it exits 1. (#127, #134)
 - When the human changes a ruling, the session lists what cites it and shows them before it
   writes anything; they may narrow the change or drop it. The spec sorts every citation in a
-  file into changes, stays and kept, and an open spec that rests on the old ruling is held
-  until it is approved again. (#128)
+  file into changes, stays and kept. An open spec that rests on the old ruling loses its
+  approval when the human says yes to the change, each named to them first, and is
+  approved again once it follows the new ruling: "2A". (#128, #134)
 - A reference replaced whole is listed in `retired.md` in the circuit folder, with the paths
   allowed to keep it, and `circuit.py check` fails when any other tracked file cites it:
   "1A", "2A". It is there because a branch already under way can bring an old citation
   back. (#128)
 - The `retired.md` line is the work's last change. The old issue gets a `Replaced` comment
   naming the issue that holds the new ruling when the change is approved, not when it
-  lands. (#128)
+  lands: "2A". Between the two the default branch's circuit keeps the old line: "3A". (#128)
+- A change too large for one spec is staged as the human says; there is no rule for it yet:
+  "1A". (#134)
+- A ruling whose circuit line cites no issue has no reference: what rests on it is found by
+  hand and nothing is retired. (#134)
+- `cites` and `check` both leave binary files unsearched, so `check` never fails on a line
+  `cites` did not list: "3A". (#134)
 
 ## How it is built
 
