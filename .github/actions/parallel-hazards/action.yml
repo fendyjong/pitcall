@@ -1,0 +1,22 @@
+name: Parallel hazards
+description: >-
+  Fails a pull request for what parallel branches break: a reused migration number, a
+  submodule pointer that does not move forward, a file under a never-commit path.
+  Fetches the base branch itself.
+inputs:
+  base:
+    description: The base branch's name. Default, the pull request's base branch.
+    required: false
+    default: ''
+  path:
+    description: The checkout to check. Default, the workspace.
+    required: false
+    default: '.'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        HAZARDS_BASE: ${{ inputs.base || github.base_ref }}
+        HAZARDS_PATH: ${{ inputs.path }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"

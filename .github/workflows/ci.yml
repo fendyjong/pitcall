@@ -27,3 +27,55 @@ jobs:
       # disagree about what got run.
       - name: Run tests
         run: python -m pytest -q
+
+      - name: Build the hazard fixtures
+        run: python tests/hazard_fixtures.py "$RUNNER_TEMP/hazards"
+
+      # The action itself, as a consuming repository would use it, against each
+      # planted violation. continue-on-error keeps the job alive; the step after
+      # these asserts that each one failed.
+      - id: hz-dup
+        uses: ./.github/actions/parallel-hazards
+        continue-on-error: true
+        with:
+          base: main
+          path: ${{ runner.temp }}/hazards/dup
+      - id: hz-rewind
+        uses: ./.github/actions/parallel-hazards
+        continue-on-error: true
+        with:
+          base: main
+          path: ${{ runner.temp }}/hazards/rewind
+      - id: hz-never
+        uses: ./.github/actions/parallel-hazards
+        continue-on-error: true
+        with:
+          base: main
+          path: ${{ runner.temp }}/hazards/never
+      - id: hz-clean
+        uses: ./.github/actions/parallel-hazards
+        continue-on-error: true
+        with:
+          base: main
+          path: ${{ runner.temp }}/hazards/clean
+
+      - name: Each planted violation failed, and the clean checkout passed
+        run: |
+          test "${{ steps.hz-dup.outcome }}" = failure
+          test "${{ steps.hz-rewind.outcome }}" = failure
+          test "${{ steps.hz-never.outcome }}" = failure
+          test "${{ steps.hz-clean.outcome }}" = success
+
+      # Canary: what a hand-written step gets without the action's fetch. It must
+      # have no verdict. If this ever passes, a checker can be reached with nothing
+      # to compare, and only the action's fetch stands between that and a green tick.
+      - name: Canary, the checker without the action's fetch has no verdict
+        working-directory: ${{ runner.temp }}/hazards/canary
+        run: |
+          set +e
+          python "$GITHUB_WORKSPACE/scripts/parallel_hazards.py" --base origin/main
+          test $? = 3
+
+      - name: The gate on this pull request
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/parallel-hazards
