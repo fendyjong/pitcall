@@ -93,7 +93,7 @@ def test_no_merge_base_is_no_verdict(repo):
     commit(repo, {"other": "y\n"}, "unrelated")
     code, out, err = run(repo, "--base", "main")
     assert code == 3
-    assert "NO VERDICT" in err
+    assert "NO VERDICT: main and HEAD have no merge base" in err
     assert "OK" not in out
 
 
@@ -439,3 +439,48 @@ def test_a_fetch_that_times_out_is_no_verdict(superproject, sub):
 def test_no_gitmodules_is_ok(repo):
     commit(repo, {"a": "a\n"})
     assert submodules(repo) == ph.Result("OK", [])
+
+
+# --- never-commit ------------------------------------------------------------
+
+def never_commit(repo, paths):
+    return ph.check_never_commit(repo, "main", merge_base(repo), paths)
+
+
+def test_a_file_under_a_listed_folder_fails(repo):
+    commit(repo, {"gen/a.txt": "a\n"})
+    assert never_commit(repo, ["gen"]) == ph.Result("FAIL", [
+        "1 file(s) under gen are in this change: gen/a.txt. gen is listed in "
+        "never_commit_paths. Take them out: git rm -r --cached gen, then commit."])
+
+
+def test_six_files_name_five_and_count_the_rest(repo):
+    commit(repo, {f"gen/{i}.txt": "x\n" for i in range(6)})
+    assert never_commit(repo, ["gen"]) == ph.Result("FAIL", [
+        "6 file(s) under gen are in this change: gen/0.txt, gen/1.txt, gen/2.txt, "
+        "gen/3.txt, gen/4.txt (+1 more). gen is listed in never_commit_paths. Take them "
+        "out: git rm -r --cached gen, then commit."])
+
+
+def test_deleting_listed_files_passes(repo):
+    git(repo, "checkout", "-q", "main")
+    commit(repo, {"gen/a.txt": "a\n"})
+    git(repo, "checkout", "-q", "-B", "work")
+    commit(repo, {"gen/a.txt": None})
+    assert never_commit(repo, ["gen"]) == ph.Result("OK", [])
+
+
+def test_a_listed_file_matches_exactly(repo):
+    commit(repo, {"out.txt": "o\n", "out.txtx": "o\n"})
+    assert never_commit(repo, ["out.txt"]) == ph.Result("FAIL", [
+        "1 file(s) under out.txt are in this change: out.txt. out.txt is listed in "
+        "never_commit_paths. Take them out: git rm -r --cached out.txt, then commit."])
+
+
+def test_nothing_configured_is_ok_and_the_header_says_so(repo):
+    commit(repo, {"gen/a.txt": "a\n"})
+    assert never_commit(repo, []) == ph.Result("OK", [])
+    code, out, _ = run(repo, "--base", "main", "--check", "never-commit")
+    assert code == 0
+    assert "  never-commit paths: none configured" in out
+    assert "OK   [never-commit]" in out

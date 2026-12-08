@@ -269,7 +269,24 @@ def check_submodules(root: Path, base: str, mb: str, fetch=default_fetch) -> Res
 
 
 def check_never_commit(root: Path, base: str, mb: str, paths: list[str]) -> Result:
-    return Result("OK", [])
+    if not paths:
+        return Result("OK", [])
+    try:
+        # Deletions are left out, so the change that removes such files passes.
+        changed = _paths(root, "diff", "--name-only", "--no-renames", "-z",
+                         "--diff-filter=ACMT", mb, "HEAD")
+    except NoVerdict as exc:
+        return Result("NO VERDICT", [str(exc)])
+    fails = []
+    for path in paths:
+        hits = [f for f in changed if f == path or f.startswith(path + "/")]
+        if hits:
+            more = f" (+{len(hits) - 5} more)" if len(hits) > 5 else ""
+            fails.append(f"{len(hits)} file(s) under {path} are in this change: "
+                         f"{', '.join(hits[:5])}{more}. {path} is listed in "
+                         f"never_commit_paths. Take them out: git rm -r --cached {path}, "
+                         f"then commit.")
+    return _result(fails, [])
 
 
 def _listed(items: list[str]) -> str:
@@ -282,6 +299,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="append", choices=CHECKS,
                         help="a check to run; repeatable (default: all three)")
     args = parser.parse_args(argv)
+    sys.stdout.reconfigure(line_buffering=True)  # keep stdout and stderr lines in order when piped
     checks = list(dict.fromkeys(args.check or CHECKS))
 
     try:
@@ -328,12 +346,17 @@ def main(argv: list[str] | None = None) -> int:
               f"compared.{hint}", file=sys.stderr)
         return 3
     try:
-        mb = _out(root, "merge-base", base, "HEAD")
+        found = _git(root, "merge-base", base, "HEAD", ok=(0, 1))
         head = _out(root, "rev-parse", "HEAD")
     except NoVerdict as exc:
-        print(f"NO VERDICT: {base} and HEAD have no merge base (a shallow clone, or "
-              f"unrelated histories), so nothing can be compared. {exc}", file=sys.stderr)
+        print(f"NO VERDICT: {exc}", file=sys.stderr)
         return 3
+    if found.returncode == 1:
+        # Without this, `git diff <base>...HEAD` exits 128 and an empty diff would pass.
+        print(f"NO VERDICT: {base} and HEAD have no merge base (a shallow clone, or "
+              f"unrelated histories), so nothing can be compared.", file=sys.stderr)
+        return 3
+    mb = found.stdout.decode().strip()
 
     try:
         subs = submodule_paths(root)
