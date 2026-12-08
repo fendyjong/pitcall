@@ -384,14 +384,13 @@ digraph brainstorming {
 ```
 
 **Terminal states are path-bound.** Architectural: the ONLY skill you
-invoke after brainstorming is pitcall:race — never
-frontend-design, mcp-builder, or any other implementation skill.
-Bounded: after approval, either implementation proceeds directly
-through the normal development workflow, with no spec comment and no
-plan document, and ends as Finishing a Direct Change sets out, or — through race — the approved design is posted as the
-spec comment and the only skill you invoke is
-pitcall:race. Spike: the terminal state is a
-reported recommendation.
+invoke after brainstorming is pitcall:race — never frontend-design,
+mcp-builder, or any other implementation skill. Bounded: after approval,
+either implementation proceeds directly through the normal development
+workflow, with no spec comment and no plan document, and ends as
+Finishing a Direct Change sets out, or — through race — the approved
+design is posted as the spec comment and the only skill you invoke is
+pitcall:race. Spike: the terminal state is a reported recommendation.
 
 ## The Process
 
