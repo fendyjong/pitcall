@@ -43,6 +43,8 @@ Claiming, blocking and filing issues, and the green-flag path. Read when work to
   or not, is refused. (#29)
 - `green_flag.py`'s outcomes are told apart by exit status: 0 proceed, 3 closed as already
   resolved, 1 refused. Close is a do-not-proceed outcome, which is why it is not 0. (README.md)
+- The closing comment carries what the passing check printed on stdout, or on stderr when
+  stdout was empty; a failing check is matched against both streams. (#85)
 
 ## How it is built
 

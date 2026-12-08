@@ -127,8 +127,11 @@ settled under delegation.
 
 ## Budget and handover
 
-The director tells you when the usage meter reaches 99–100%. Write
-`HANDOVER-brainstormer.md` in the team folder then, overwriting the last one:
+The director tells you when the usage meter reaches 90%. From then on keep
+`HANDOVER-brainstormer.md` in the team folder current, overwriting the last one. Update
+it only when you leave new judgement: a ruling, a clarification, a new or amended spec,
+or an open point with your human partner. Merges and racer moves are the director's to
+record, not yours. At 99–100% it is already final. It holds:
 
 - how your human partner wants to be worked with;
 - what is waiting for them;
