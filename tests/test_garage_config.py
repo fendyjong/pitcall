@@ -97,6 +97,7 @@ def test_a_missing_config_says_where_to_copy_the_example_from(tmp_path):
         garage_config.load_machine_config(tmp_path / "garage.json")
     assert str(garage_config.EXAMPLE_PATH) in str(err.value)
     assert "copy" in str(err.value)
+    assert "garage.py init --runners N --recipe docker|lxd" in str(err.value)
 
 
 def test_the_shipped_example_parses_with_no_id_and_no_repos():
