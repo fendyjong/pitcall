@@ -35,6 +35,7 @@ from typing import Callable, NamedTuple, Optional
 from urllib.parse import unquote
 
 import pytest
+from _git_paths import git_paths
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SELF_REL = "tests/test_scripts_named_in_prose_exist.py"
@@ -338,7 +339,7 @@ def this_repo(root):
             f"default_branch is {branch!r}: a link to the default branch "
             f"cannot be told from a pinned one without it."
         )
-    staged = _out(root, "ls-files", "--stage").split("\n")
+    staged = git_paths(root, "ls-files", "--stage")
     gitlinks = frozenset(
         line.split("\t", 1)[1] for line in staged if line.startswith("160000 ")
     )
@@ -346,7 +347,7 @@ def this_repo(root):
 
 
 def tracked(root):
-    return [p for p in _out(root, "ls-files").split("\n") if p]
+    return git_paths(root, "ls-files")
 
 
 def names_now(root):
@@ -359,8 +360,8 @@ def names_ever(root):
     No `--diff-filter`: `AMD` omits renames (`R`), and a renamed script's new
     name would then be missing from this set entirely.
     """
-    log = _out(root, "log", "--format=", "--name-only")
-    return {p.rsplit("/", 1)[-1] for p in log.split("\n") if SCRIPT_PATH.search(p)}
+    log = git_paths(root, "log", "--format=", "--name-only")
+    return {p.rsplit("/", 1)[-1] for p in log if SCRIPT_PATH.search(p)}
 
 
 def spans(text):

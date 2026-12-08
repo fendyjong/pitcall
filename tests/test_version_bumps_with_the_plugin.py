@@ -22,6 +22,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from _git_paths import git_paths
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ".claude-plugin/plugin.json"
@@ -58,12 +59,8 @@ def base_sha(root):
 
 
 def touched_paths(root, base):
-    result = _git(root, "diff", "--name-only", f"{base}..HEAD")
-    if result.returncode != 0:
-        raise AssertionError(
-            f"git diff --name-only {base}..HEAD failed: {result.stderr.strip()}"
-        )
-    return [p for p in result.stdout.split("\n") if p.startswith(WATCHED)]
+    paths = git_paths(root, "diff", "--name-only", f"{base}..HEAD")
+    return [p for p in paths if p.startswith(WATCHED)]
 
 
 def version_at(root, ref):
@@ -164,6 +161,16 @@ def test_a_changed_skill_without_a_bump_fails(tmp_path):
     found = problems(root)
     assert found, "a skill changed and the version did not — the gate must fail"
     assert "0.1.0" in found[0]
+
+
+def test_a_changed_skill_with_a_quoted_name_without_a_bump_fails(tmp_path):
+    """Git quotes `café.md`; split on newlines it arrives as `"skills/...`
+    and the `skills/` filter dropped it (#34)."""
+    root = _repo(tmp_path)
+    _commit(root, "skills/x/café.md", "changed\n", "touch a skill with a quoted name")
+    found = problems(root)
+    assert found, "a skill changed and the version did not — the gate must fail"
+    assert "skills/x/café.md" in found[0]
 
 
 def test_a_changed_garage_file_without_a_bump_fails(tmp_path):
