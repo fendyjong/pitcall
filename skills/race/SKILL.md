@@ -381,7 +381,18 @@ the plan branch, ready for Final Review.
    when `git rev-parse --git-dir` and `--git-common-dir` differ *and* `git
    rev-parse --show-superproject-working-tree` prints nothing — that second
    check matters because the two dirs also differ inside a submodule, which is
-   not a worktree. If you are already in one, use it; do not nest another.
+   not a worktree. If you are already in one, use it; do not nest another —
+   unless the spec's issue has a claimed branch
+   (`git branch --list '<branch_prefix><n>-*'`) and this worktree is on a
+   different one. Then stand in the main checkout, so the new worktree is not
+   nested in this one:
+   `cd "$(git rev-parse --path-format=absolute --git-common-dir)/.."`. Check
+   the claimed branch out in its own worktree,
+   `git worktree add <worktree-dir>/<name> <claimed-branch>`, where
+   `<claimed-branch>` is the name `git branch --list` printed and `<name>` is
+   that name without `<branch_prefix>`; enter it, and run the setup from
+   there: `race grid` reads the issue from the branch name. If more than one
+   branch matches, stop and ask.
 
    Otherwise create it under `<worktree-dir>` at the project root, **based on
    `origin/<default-branch>` explicitly**, after a `git fetch` —

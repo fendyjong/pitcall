@@ -9,6 +9,9 @@ Claiming, blocking and filing issues, and the green-flag path. Read when work to
 - `enter` claims with a comment and cuts `<branch_prefix><issue>-<slug>` from
   `default_branch`; it refuses an issue with a live claim, or one where more than one branch
   matches and nothing tells which holds the work. (README.md)
+- Work on a claimed issue happens on its claimed branch: a session already standing in a
+  worktree on another branch adopts the claimed branch instead of working where it stands.
+  (#53)
 - The claim comment (`claimed by <session>`) and `claim_expiry_hours` keep their form across
   versions, so a claim made before an upgrade is still recognised. (#58)
 - A claim is judged from claim comments, not labels: a label is absent when
