@@ -403,6 +403,9 @@ GH_STUB = r"""#!/usr/bin/env bash
 # the fast-forward that follows has something to do and can be asserted on
 # rather than assumed.
 printf '%s\n' "$*" >> "$GH_LOG"
+# `noisy` builds a gh that also prints advice on stderr on every call, the way
+# gh does for agents, without changing any call's exit status.
+[ -f "$GH_DIR/noisy" ] && echo "gh-stub: advice printed for agents" >&2
 case "$*" in
   "pr create"*)
     ;;
@@ -1664,3 +1667,35 @@ def test_check_refuses_a_ledger_in_the_old_spelling(run):
     r = race(run["plan_wt"], "check", PLAN)
     assert r.returncode == 1, r.stdout + r.stderr
     assert "ledger records no dispatched lap" in r.stderr
+
+
+NOISE = "gh-stub: advice printed for agents"
+
+
+def test_grid_does_not_show_what_a_succeeding_gh_printed_on_stderr(run, gh):
+    cut_for_issue(run, gh)
+    (gh["dir"] / "noisy").write_text("")
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert NOISE not in r.stdout, r.stdout
+    assert NOISE not in r.stderr, r.stderr
+
+
+def test_finish_does_not_show_what_a_succeeding_gh_printed_on_stderr(run, gh):
+    merged_for_issue(run, gh)
+    (gh["dir"] / "noisy").write_text("")
+    r = race(run["plan_wt"], "finish", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert merges(gh), "the PR was never merged"
+    assert NOISE not in r.stdout, r.stdout
+    assert NOISE not in r.stderr, r.stderr
+
+
+def test_grid_shows_a_failing_gh_calls_stderr(run, gh):
+    cut_for_issue(run, gh)
+    (gh["dir"] / "noisy").write_text("")
+    (gh["dir"] / "issue_edit_fails").write_text("")
+    r = race(run["plan_wt"], "grid", PLAN, env=gh["env"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert NOISE in r.stderr, r.stderr
+    assert "not found" in r.stderr, r.stderr

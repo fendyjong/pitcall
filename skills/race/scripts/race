@@ -192,6 +192,22 @@ fail=0
 # EVERY FAILURE IS SOFT AND SPOKEN. A naming convention must never be able to
 # block a release, so a branch with no number still ships -- with the line it
 # could not add printed, which turns a silent miss into a loud one.
+# gh's stderr is shown only when the call fails, as scripts/tracker.py does
+# (#82). gh prints advice for agents on stderr even when a call succeeds, and a
+# session reading race's output took it for content. stdout passes through
+# untouched, so every capture and every >/dev/null behaves as before; stderr is
+# held in memory (scratch lives only under .pitcall/), replayed in full when
+# gh exits non-zero, and dropped otherwise. The trailing `x` keeps trailing
+# newlines the command substitution would strip; `|| r=$?` keeps a failing gh
+# from ending the run before the replay and the return.
+gh() {
+  local err rc=0
+  { err="$(r=0; command gh "$@" 2>&1 >&3 3>&- || r=$?; printf x; exit "$r")"; } 3>&1 || rc=$?
+  err="${err%x}"
+  [ "$rc" -eq 0 ] || printf '%s' "$err" >&2
+  return "$rc"
+}
+
 TRACKER="$HERE/../../../scripts/tracker.py"
 
 # The issue this PR closes, once the body really carries the keyword -- set by
@@ -501,7 +517,7 @@ check) exit 0 ;;
 grid)
   require_base_branch
   git push -u origin "$BRANCH"
-  if command -v gh >/dev/null 2>&1; then
+  if type -P gh >/dev/null; then
     gh pr create --base "$BASE" --head "$BRANCH" --fill || note "PR may already exist"
     pr="$(gh pr view "$BRANCH" --json number -q .number 2>/dev/null || true)"
     attach_closing_keyword "${pr:-}"
@@ -524,7 +540,7 @@ grid)
 finish)
   require_base_branch
   require_check_name
-  command -v gh >/dev/null 2>&1 || {
+  type -P gh >/dev/null || {
     echo "race: gh is not on PATH." >&2
     echo "  This step merges SERVER-SIDE and has no local fallback: a local" >&2
     echo "  'git merge' runs zero checks and moves HEAD in a checkout other" >&2
@@ -568,9 +584,10 @@ finish)
   # The PR's head as GitHub reports it NOW: not this checkout's HEAD, and not a
   # sha resolved earlier in the run. They differ in exactly the case the gate
   # below exists for -- a review fix pushed after the pit lane ran.
-  # gh's stderr is left to flow through rather than folded into the capture:
-  # its diagnosis is the useful part of a failure, and merging it into stdout
-  # would put a warning line inside the text about to be parsed as JSON.
+  # gh's stderr is never folded into the capture -- merging it into stdout
+  # would put a warning line inside the text about to be parsed as JSON -- and
+  # the `gh` function shows it only when the call fails, where its diagnosis
+  # is the useful part.
   if ! pr_json="$(gh pr view "$BRANCH" --json number,state,headRefOid,mergeStateStatus,baseRefName)"; then
     echo "race: no PR found for $BRANCH -- run 'grid' first." >&2
     exit 1
