@@ -22,6 +22,13 @@ format.
 - `race finish` refuses a PR whose head does not contain the freshly fetched base, measured
   with git, so the refusal holds in a project with no up-to-date rule; the remedy is to merge
   the base in, never rebase. (#95)
+- A bounded change that ends directly still finishes like a race: a work issue and its
+  claimed branch, a full-branch review whose verdict chain covers the head, the pit lane,
+  `race finish` and `race pack-down`, each with `--direct` in place of the plan file. Only
+  the plan, the laps and the ledger are skipped, and the approved short design covers the
+  merge. (#56)
+- In a project that lacks `branch_prefix` or `worktree_dir`, or has no config, a direct
+  change ends at the commit and its short design says so. (#56)
 - A project that must not be reached unattended says so in its own config (`validate`,
   `outbound_allowlist`), where it shows in a diff, not in a habit of asking.
   (skills/race/SKILL.md, README.md)
