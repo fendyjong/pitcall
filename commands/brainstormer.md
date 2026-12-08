@@ -107,6 +107,11 @@ Empty, or a team folder to use instead of the recorded one.
   outlives your session, and it reaches the circuit at the handover. A ruling that leads
   to no work goes in on the next branch you hand over; list it in your handover file
   until then.
+- **A ruling that changes** follows "Changing a decision" in `pitcall:brainstorming`: list
+  what cites it and show your human partner before you write anything. Tell the director
+  which open specs to hold until each is approved again. Posting the `Replaced` comment on
+  the old issue is yours, when the spec is approved. The `retired.md` line is the racer's
+  last change, so it is not part of your circuit commit at the handover.
 - Quote your human partner's own words for each ruling, and list separately every
   mechanism you added yourself. Your wording is not their ruling.
 
@@ -221,6 +226,8 @@ It holds:
 - how your human partner wants to be worked with;
 - what is waiting for them;
 - every racer waiting for a review #1 answer: the issue, the racer and the two paths;
+- every changed decision that is approved and has not landed: the old reference, the issue
+  with the new ruling, and the specs held for it;
 - what was approved: issue, spec comment, version, by whom (your human partner, or you
   under delegation), notes;
 - where each unfinished piece stands, and its next step;
