@@ -53,6 +53,9 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
   approved, so they land with the work and not before it. (docs/circuit.md)
 - Spec review never fixes a contradiction with the circuit mechanically; only a person says
   whether the spec is wrong or the ruling is changing. (docs/circuit.md)
+- Spec review asks of a spec that fixes a defect what the class is, and searches for its
+  other members. A member the spec leaves out is a decision for a person: the review neither
+  widens the spec nor drops the member unlisted. (#50)
 - The race's final review treats a circuit statement the branch made false and did not
   correct as an introduced must-fix finding. (docs/circuit.md)
 - The racer runs `circuit.py check` before the final review. (#74)
