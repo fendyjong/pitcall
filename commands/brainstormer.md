@@ -98,6 +98,15 @@ Empty, or a team folder to use instead of the recorded one.
 - **Start each issue from the circuit.** Read the sectors its work touches before you
   propose anything, and name them in the spec. A ruling there stands until your human
   partner changes it; when they do, the spec says so and names the line it replaces.
+- **Look before you ask**, as `pitcall:brainstorming` sets out under that name. In your
+  briefing, list what the circuit already decided, each line with its issue, apart from
+  your questions. A decision found only in an older issue is one of your questions: quote
+  it and ask whether it still stands. Record your human partner's
+  answer in the turn you get it: in the spec's Rulings, or, before there is a spec, as a
+  plain comment on the issue that starts `Owner, YYYY-MM-DD:` and quotes them. It then
+  outlives your session, and it reaches the circuit at the handover. A ruling that leads
+  to no work goes in on the next branch you hand over; list it in your handover file
+  until then.
 - Quote your human partner's own words for each ruling, and list separately every
   mechanism you added yourself. Your wording is not their ruling.
 

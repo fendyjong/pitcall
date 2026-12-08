@@ -81,6 +81,17 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
   itself. (#76)
 - Every circuit step does nothing in a project whose config does not set `circuit_dir`
   (exit 3). (#74, docs/circuit.md)
+- Before a brainstorming session asks its human how the project should behave, it looks for
+  an earlier decision and stops at the first source that has one: the circuit, then the
+  spec the human approved, or their recorded answer, in an issue cited beside the code it
+  changes. What the circuit says it follows, and names in what the human approves; what
+  only an issue says it confirms with the human once before it follows it. (#126)
+- The circuit outranks an issue. Two circuit lines that disagree, or two issues where the
+  circuit is silent, are one question to the human. (#126)
+- A started circuit grows by need: a ruling the human had to be asked for, or confirmed from
+  an older issue, enters it on the branch of the work that needed it; a ruling with no
+  work of its own enters on the next branch that writes circuit lines. No session goes back
+  through old issues to fill it. (#126)
 
 ## How it is built
 
