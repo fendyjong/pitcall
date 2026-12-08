@@ -142,7 +142,8 @@ def test_where_reports_the_handover_a_role_reads(env, tmp_path, role, name):
 
     (folder / name).write_text("state\n")
     _, lines = run(["where", "--role", role], env)
-    assert lines[2] == f"handover: {folder / name} (present)"
+    expected = "(present)" if role == "racer" else "(present, no command mark)"
+    assert lines[2] == f"handover: {folder / name} {expected}"
 
 
 def test_where_without_a_role_reports_no_handover(env, tmp_path):
@@ -182,3 +183,101 @@ def test_inside_sees_through_a_linked_worktree_to_the_main_checkout(tmp_path):
 
 def test_checkout_roots_names_this_repository():
     assert ROOT in [p.resolve() for p in team.checkout_roots(str(ROOT))]
+
+
+def _fp_of(role):
+    return team.fingerprint(team.COMMANDS / f"{role}.md")
+
+
+@pytest.mark.parametrize("role, name", [
+    ("director", "HANDOVER-director.md"),
+    ("brainstormer", "HANDOVER-brainstormer.md"),
+])
+def test_where_marks_a_handover_by_the_command_that_wrote_it(env, tmp_path, role, name):
+    """A handover whose first line is another command's fingerprint, or none, is old (#111)."""
+    folder = tmp_path / "t"
+    run(["set", str(folder)], env)
+    mark = _fp_of(role)
+    handover = folder / name
+
+    _, lines = run(["where", "--role", role], env)
+    assert lines[2:] == [f"handover: {handover} (missing)", f"command: {mark}"]
+
+    for content, state in [
+        ("state\n", "present, no command mark"),
+        ("", "present, no command mark"),
+        (f"command: {mark}\nstate\n", "present, current"),
+        ("command: 000000000000\nstate\n", "present, written by an older command"),
+    ]:
+        handover.write_text(content)
+        _, lines = run(["where", "--role", role], env)
+        assert lines[2:] == [f"handover: {handover} ({state})", f"command: {mark}"], content
+
+
+def test_where_for_a_racer_prints_no_command_line(env, tmp_path):
+    folder = tmp_path / "t"
+    run(["set", str(folder)], env)
+    (folder / "HANDOVER-director.md").write_text("state\n")
+    _, lines = run(["where", "--role", "racer"], env)
+    assert lines[2:] == [f"handover: {folder / 'HANDOVER-director.md'} (present)"]
+
+
+def test_the_fingerprint_is_12_hex_digits_and_follows_the_bytes(tmp_path):
+    a, b = tmp_path / "a.md", tmp_path / "b.md"
+    a.write_bytes(b"one\n")
+    b.write_bytes(b"one\n")
+    fp = team.fingerprint(a)
+    assert len(fp) == 12 and all(c in "0123456789abcdef" for c in fp)
+    assert team.fingerprint(b) == fp
+    b.write_bytes(b"one!\n")
+    assert team.fingerprint(b) != fp
+
+
+def test_a_one_byte_change_to_the_command_makes_the_handover_old(env, tmp_path, monkeypatch):
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    (commands / "director.md").write_bytes((team.COMMANDS / "director.md").read_bytes())
+    monkeypatch.setattr(team, "COMMANDS", commands)
+    folder = tmp_path / "t"
+    run(["set", str(folder)], env)
+    (folder / "HANDOVER-director.md").write_text(f"command: {_fp_of('director')}\n")
+    _, lines = run(["where", "--role", "director"], env)
+    assert lines[2].endswith("(present, current)")
+
+    (commands / "director.md").write_bytes((commands / "director.md").read_bytes() + b"x")
+    _, lines = run(["where", "--role", "director"], env)
+    assert lines[2].endswith("(present, written by an older command)")
+
+
+def test_an_unreadable_command_file_fails_naming_its_path(env, tmp_path, monkeypatch):
+    monkeypatch.setattr(team, "COMMANDS", tmp_path / "nowhere")
+    run(["set", str(tmp_path / "t")], env)
+    with pytest.raises(team.TeamError, match=str(tmp_path / "nowhere" / "director.md")):
+        run(["where", "--role", "director"], env)
+
+
+def test_an_unreadable_command_file_exits_1(tmp_path):
+    """The script's own entry point turns the failure into exit 1."""
+    import subprocess
+    import shutil
+    shutil.copytree(ROOT / "scripts", tmp_path / "scripts")
+    (tmp_path / "garage").symlink_to(ROOT / "garage")
+    script = tmp_path / "scripts" / "team.py"
+    folder = tmp_path / "t"
+    folder.mkdir()
+    proc = subprocess.run(
+        [sys.executable, str(script), "where", "--role", "director",
+         "--dir", str(folder), "--repo", REPO],
+        capture_output=True, text=True, env={"HOME": str(tmp_path / "home"), "PATH": ""},
+    )
+    assert proc.returncode == 1
+    assert str(tmp_path / "commands" / "director.md") in proc.stderr
+
+
+def test_the_starter_rules_ask_instead_of_winning(env, tmp_path):
+    folder = tmp_path / "t"
+    run(["set", str(folder)], env)
+    text = " ".join((folder / "RULES.md").read_text().split())
+    assert ("Where a line here conflicts with a command or repeats it, the session asks "
+            "you once and records your answer here.") in text
+    assert "this file wins" not in text
