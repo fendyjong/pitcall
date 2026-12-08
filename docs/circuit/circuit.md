@@ -71,8 +71,9 @@ describes itself in its own config. (README.md)
   the same tests. (pytest.ini, .github/workflows/ci.yml)
 - pitcall's own CI runs on GitHub-hosted runners and this repository is not joined to the
   garage: "for CI lets just use github". (ruled 2026-12-01)
-- Gates that scan tracked files read the git blob and fail on content they cannot decode:
-  "I could not read this" never passes as clean. (tests/test_plugin_closure.py)
+- This repository's own test gates that scan tracked files read the git blob and fail on
+  content they cannot decode: "I could not read this" never passes as clean.
+  (tests/test_plugin_closure.py)
 - Gates read git's path lists NUL-separated, through `tests/_git_paths.py`, so a path git
   would quote is listed, and scanned, like any other. (#34)
 - User-facing names are F1 words a reader who never watched a race can still guess, with a
