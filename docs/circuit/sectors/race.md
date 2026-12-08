@@ -49,6 +49,9 @@ format.
   as validated. (docs/configuration.md)
 - Artifacts are handed over as file paths, never pasted through the controller's context.
   (skills/race/SKILL.md)
+- `race` shows gh's stderr only when the gh call fails, as `scripts/tracker.py` does; a
+  successful call's stderr is dropped, so what gh prints for agents never reaches the session
+  as content. (#82)
 
 ## How it is built
 
