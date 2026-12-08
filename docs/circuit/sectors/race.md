@@ -62,6 +62,8 @@ format.
 - `race grid` reports every closing keyword in the PR body or the branch's commit messages
   that it did not add; it never strips or rewrites one, and the racer reopens an issue such a
   keyword closed against the spec. (#45)
+- `race-workspace` alone computes the workspace directory; a test fails when the race skill
+  or a script's header comment names a different directory under `.pitcall/`. (#35)
 
 ## How it is built
 
