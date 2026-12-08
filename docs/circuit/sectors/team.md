@@ -92,10 +92,17 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
   an older issue, enters it on the branch of the work that needed it; a ruling with no
   work of its own enters on the next branch that writes circuit lines. No session goes back
   through old issues to fill it. (#126)
+- `circuit.py cites` lists where a reference is cited, taken as the project writes it: in
+  the circuit, in the tracked files with every checked-out submodule, and in the open
+  issues. It changes nothing, knows no project's reference scheme, and guesses no kind of
+  file. (#127)
+- `cites` never shows a complete answer it does not have: what it could not search it names
+  on a `NOT SEARCHED` line, and it exits 1. (#127)
 
 ## How it is built
 
 - The role commands carry what is true of a role in any project; the team folder's
   `RULES.md` carries what is true of one project.
 - `scripts/team.py` (`where`, `set`) finds and starts the folder; `scripts/circuit.py`
-  (`where`, `init`, `check`) does the same for the circuit.
+  (`where`, `init`, `check`) does the same for the circuit, and its `cites` lists where a
+  decision is cited.
