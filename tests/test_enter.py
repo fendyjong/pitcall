@@ -96,13 +96,23 @@ def test_a_fresh_claim_on_an_inactive_branch_reads_live(tmp_path):
     assert "LIVE" in lines[0] and "INACTIVE" in lines[1]
 
 
-def test_a_missing_branch_counts_as_no_activity(tmp_path):
-    """A claim comment with no branch expires cleanly -- the safe failure."""
+def test_an_expired_claim_with_no_branch_reads_unmeasured(tmp_path):
+    """No branch found is not "no activity": a branch this clone cannot see
+    (not fetched, another remote, another prefix) may hold live work (#26)."""
     repo = _repo(tmp_path)
     verdict, lines = enter_mod.describe_claim(
         CFG, _claim(25), 999, "main", NOW, cwd=str(repo))
-    assert verdict == "stale"
-    assert "no branch found locally or on origin" in lines[1]
+    assert verdict == "unmeasured"
+    assert "EXPIRED" in lines[0]
+    assert "no branch found locally or on origin for #999" in lines[1]
+
+
+def test_a_fresh_claim_with_no_branch_reads_live(tmp_path):
+    repo = _repo(tmp_path)
+    verdict, lines = enter_mod.describe_claim(
+        CFG, _claim(1), 999, "main", NOW, cwd=str(repo))
+    assert verdict == "live"
+    assert "LIVE" in lines[0]
 
 
 def test_activity_is_measured_against_a_remote_tracking_ref_too(tmp_path):
@@ -281,6 +291,19 @@ def test_a_verdict_that_is_neither_free_nor_stale_is_skipped_even_with_take():
     assert skipped == [(8, "branch")]
 
 
+@pytest.mark.parametrize("take", [False, True])
+def test_an_unmeasured_claim_is_passed_over_with_or_without_take(take):
+    judge, _ = _judge({8: "unmeasured"})
+    picked, skipped = enter_mod.select_next(CANDIDATES, judge, take=take)
+    assert picked == (15, "fifteen")
+    assert skipped == [(8, "unmeasured")]
+
+
+def test_an_unmeasured_claim_alone_offers_no_take_hint():
+    said = enter_mod.spoken_for([(8, "unmeasured")])
+    assert "#8 (unmeasured)" in said and "--take" not in said
+
+
 def test_neither_an_issue_nor_next_is_refused():
     with pytest.raises(tracker.TrackerError, match="never both and never neither"):
         enter_mod.main([])
@@ -429,3 +452,33 @@ def test_errors_name_the_enter_command():
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "enter.py"), "--help"],
                        capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.startswith("usage: enter ")
+
+
+CLAIM_URL = "https://github.com/o/r/issues/58#issuecomment-1"
+
+
+@pytest.mark.parametrize("extra", [[], ["--take"]])
+def test_an_unmeasured_claim_is_refused_take_included(monkeypatch, capsys, extra):
+    claim = {**_claim(30, body=_body(THEIRS)), "html_url": CLAIM_URL}
+    ran = _stub_claim(monkeypatch, labels=(), claim=claim)
+    monkeypatch.setattr(tracker, "resolve_branch", lambda cfg, issue, cwd=None: None)
+    with pytest.raises(tracker.TrackerError) as exc:
+        enter_mod.main(["58", "--session", MINE, *extra])
+    said = str(exc.value)
+    assert "could not be measured" in said
+    assert "--take does not get past this" in said
+    assert "git fetch origin" in said
+    assert f"delete the claim comment ({CLAIM_URL}) and claim again" in said
+    assert ran == [], "no comment, label or branch call"
+    err = capsys.readouterr().err
+    assert "#58 is claimed." in err
+    assert "no branch found locally or on origin for #58" in err
+
+
+def test_the_unmeasured_refusal_drops_the_link_when_the_comment_has_none(monkeypatch):
+    ran = _stub_claim(monkeypatch, labels=(), claim=_claim(30, body=_body(THEIRS)))
+    monkeypatch.setattr(tracker, "resolve_branch", lambda cfg, issue, cwd=None: None)
+    with pytest.raises(tracker.TrackerError,
+                       match=r"delete the claim comment and claim again\.$"):
+        enter_mod.main(["58", "--session", MINE, "--take"])
+    assert ran == []
