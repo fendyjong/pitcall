@@ -66,6 +66,16 @@ claude --plugin-dir ./pitcall
 
 That loads the checkout for one session only.
 
+### Upgrading to 0.21.1
+
+- The first director and brainstormer sessions after the update rewrite their handovers: a
+  handover now starts with a `command:` line naming the role command that wrote it, and
+  one without it is read as a report of state only (#111).
+- Each role asks you once about every `RULES.md` line that conflicts with its command or
+  repeats it, including a starter file's "Where it disagrees with a command, this file
+  wins". Your answer is written into `RULES.md`; a line marked `(confirmed <date>)` is not
+  asked about again (#111).
+
 ### Upgrading to 0.21.0
 
 - A direct bounded change (`bounded_via_wdd` `false` or unset) now needs a work issue and ends in a

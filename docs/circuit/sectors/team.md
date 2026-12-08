@@ -21,7 +21,13 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
   and never settles drift or a sub-issue. (docs/team.md, commands/brainstormer.md)
 - A racer is cleared by the human after each race: one session cannot clear another, and a
   racer cannot clear itself. (docs/team.md)
-- The project's `RULES.md` wins over a role command wherever they disagree. (docs/team.md)
+- Where a line of `RULES.md` and a role command conflict or repeat each other, the session
+  asks the human once and holds only that point until they answer; neither wins meanwhile.
+  The answer is written into `RULES.md`: a line marked `(confirmed <date>)` wins over the
+  command and is not asked about again. (#111)
+- A handover's first line is the fingerprint of the role command that wrote it. A handover
+  with another fingerprint, or none, is old: the command outranks it, it is read as a report
+  of state only, and the session rewrites it before any other work. (#111)
 - The team folder lives outside the repository, because a git-ignored folder inside the
   checkout is missing from every linked worktree; `team.py set` refuses one inside it.
   (#72, docs/team.md)
