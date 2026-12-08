@@ -52,6 +52,9 @@ describes itself in its own config. (README.md)
   standard library. (README.md)
 - The plugin works with no other plugin installed: nothing names a skill or path that is not
   in this repository. (tests/test_plugin_closure.py)
+- A skill document may name its own script by a bare `scripts/` path only when the skill's
+  `SKILL.md` states that such paths are relative to the skill's own directory; otherwise the
+  path is spelled from the plugin root. A test enforces it. (#38)
 - The repository is public. Only shape rules against private content are published; the
   name denylist lives in a private repository as a pre-push check, because a published
   denylist is itself a disclosure. (tests/test_no_private_content.py)
