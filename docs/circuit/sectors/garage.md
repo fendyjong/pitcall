@@ -36,6 +36,11 @@ joins it. Read when work touches `garage/`, `scripts/garage.py` or `docs/garage.
   (#59 decision 11; tests/test_garage_self_contained.py)
 - `join` changes nothing without `--yes`, because Claude runs commands non-interactively.
   (#59 decision 12)
+- `garage init` writes the machine config only when given both `--runners` and `--recipe`: the
+  recipe is a security choice pitcall does not make. It never takes the token; it prints how
+  to create the token file. (#63)
+- `/pitcall:setup` offers `garage init` once on a machine with no garage config and runs it
+  only on the human's yes, with the values they name. (#63)
 - Registration names carry a random 8-hex garage id, not the hostname, so a second machine's
   reconcile never deletes this one's runners and the hostname is not leaked. (#59 decision 13)
 - A job is served only when its `runs-on` label set equals a confirmed set, case-insensitive

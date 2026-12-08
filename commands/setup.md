@@ -166,12 +166,20 @@ from a file that went missing.
 
 ---
 
-# Step 9 — Offer to join this machine's garage
+# Step 9 — Offer this machine's garage
 
 Check whether this machine has a garage config:
 `test -f "${XDG_CONFIG_HOME:-$HOME/.config}/pitcall/garage.json"`.
 
-- Absent → say nothing about the garage, here or in the output.
+- Absent → offer, once, to set up a garage on this machine: one pool of self-hosted CI runners
+  shared by the repos that join it (`${CLAUDE_PLUGIN_ROOT}/docs/garage.md`). Say that it needs
+  Docker or LXD and a dedicated token. Only if your human partner says yes, ask how many runners
+  and which recipe, relaying the trust line of each recipe from `garage.py init`'s own message
+  (run it with no flags to print them), and run
+  `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/garage.py init --runners <N> --recipe <docker|lxd>` with
+  the values they name. Never choose the recipe or the count yourself, never pass `--force`, and
+  never ask for, read or write the token: relay the token steps `garage.py init` prints. Do not
+  run `garage start` or `garage join` in this run.
 - Present → offer, once, to run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/garage.py join` for this
   checkout. Run it only if your human partner says yes. Without `--yes` it writes nothing: it
   prints the repo's visibility, whether the token covers it, the label sets it found and the
@@ -211,8 +219,8 @@ Report, in this order:
    or that neither was needed.
 5. If Step 8 migrated a legacy config, say so explicitly, naming both paths — the legacy file
    that was removed and the new one that replaced it.
-6. If Step 9 found a garage config: that you offered `garage join`, and what it printed or
-   wrote — or that the offer was declined. Without a garage config, nothing.
+6. What Step 9 offered (`garage init` without a garage config, `garage join` with one), and what
+   it printed or wrote — or that the offer was declined.
 
 7. If Step 10 set a team folder: the folder, and that its `RULES.md` is a starter file to
    fill in. If one already existed, name it. If the offer was declined, nothing.

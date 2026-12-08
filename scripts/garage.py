@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The garage's CLI: `start`, `stop`, `status`, `join`, `leave`.
+"""The garage's CLI: `init`, `start`, `stop`, `status`, `join`, `leave`.
 
 The garage itself -- the service, its scheduling, its recipes -- lives in this plugin's
 `garage/` directory. `start` copies that directory to `$XDG_DATA_HOME/pitcall/garage/` and
@@ -8,8 +8,8 @@ it came from, and a service pointing into it would crash-loop. This file is the 
 file that imports from `scripts/` (`tracker.origin_repo`, for `join` and `leave` run in a
 checkout); nothing under `garage/` imports anything outside it.
 
-Every subcommand except `status` refuses without the machine config and says where to copy
-it from. Service-manager commands go through an injected `run`, so tests never call
+Every subcommand except `status` and `init` refuses without the machine config and says where to
+copy it from. Service-manager commands go through an injected `run`, so tests never call
 `systemctl`, `launchctl` or `loginctl`.
 """
 
@@ -22,6 +22,7 @@ import pwd
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -256,6 +257,77 @@ def resolve_repo(args):
         raise tracker.TrackerError("gh: not found") from None
 
 
+INIT_NEEDS = """init needs both --runners and --recipe; nothing was written.
+  --runners N       how many runners (r1 … rN); each runs one job at a time
+  --recipe docker   each runner is a privileged Docker container: a job in it can become root on this machine
+  --recipe lxd      each runner is an unprivileged LXD container; your user must be in the lxd group, which is root-equivalent"""
+
+TOKEN_STEPS = """Next, the token. Create a fine-grained personal access token used for nothing else:
+  Repository access:       each repo you will join
+  Repository permissions:  Administration read and write, Actions read, Contents read
+Put it in a file only you can read. Paste the token, press Enter, then Ctrl-D:
+  mkdir -p {dir}
+  (umask 077; cat > {file})
+  chmod 600 {file}"""
+
+
+def write_new_config(path, text):
+    """Write the whole file through a temp file and a rename, so a failure leaves no half file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".garage-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def cmd_init(ctx, args):
+    if ctx.platform not in PLATFORMS:
+        return unsupported(ctx)
+    if args.runners is None or args.recipe is None:
+        return fail(INIT_NEEDS)
+    if not (args.runners.isdecimal() and int(args.runners) >= 1):
+        return fail("runners: must be a whole number of at least 1")
+    path = garage_paths.machine_config_path(ctx.env)
+    if (path.exists() or path.is_symlink()) and not args.force:
+        return fail(f"a garage config already exists at {path}. --force replaces it, "
+                    f"and its joined repos and its id are lost.")
+    example = garage_config.EXAMPLE_PATH
+    try:
+        raw = json.loads(example.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return fail(f"cannot read the example config {example}: {exc}")
+    recipes = garage_paths.install_dir(ctx.env) / "recipes" / args.recipe
+    token = garage_paths.config_home(ctx.env) / "pitcall" / "garage.token"
+    raw["runners"] = int(args.runners)
+    raw["recipe"] = {name: str(recipes / f"{name}.sh") for name in garage_config.RECIPE_COMMANDS}
+    raw["token_file"] = str(token)
+    text = json.dumps(raw, indent=2) + "\n"
+    try:
+        garage_config.parse_machine_config(text)
+        write_new_config(path.resolve(), text)  # a symlinked config is written through
+    except garage_config.ConfigError as exc:
+        return fail(str(exc))
+    except OSError as exc:
+        return fail(f"cannot write {path}: {exc.strerror or exc}")
+    print(f"garage: wrote {path} ({raw['runners']} runners, {args.recipe} recipe).")
+    if not token.exists():
+        print(TOKEN_STEPS.format(dir=token.parent, file=token))
+    else:
+        try:
+            garage_github.check_token_file(token)
+            print(f"token file {token}: present, and only you can read it.")
+        except garage_github.TokenFileError as exc:
+            print(f"garage: warning: {exc}", file=sys.stderr)
+    print("Then: garage.py start to install and start the service, "
+          "and garage.py join in each repo's checkout.")
+    return 0
+
+
 def cmd_join(ctx, args, cfg, config_path):
     try:
         token = garage_github.read_token(garage_paths.expand(cfg["token_file"], ctx.env))
@@ -281,6 +353,10 @@ def main(argv=None, env=None, run=subprocess.run, platform=sys.platform, uid=Non
     ap = argparse.ArgumentParser(
         prog="garage", description="One pool of self-hosted runners serving every joined repo.")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p_init = sub.add_parser("init", help="write the machine config and print the token steps")
+    p_init.add_argument("--runners", metavar="N", help="how many runners (r1 … rN)")
+    p_init.add_argument("--recipe", choices=("docker", "lxd"), help="how runners are built")
+    p_init.add_argument("--force", action="store_true", help="replace an existing config")
     sub.add_parser("start", help="install the service's code, then enable and start it")
     sub.add_parser("stop", help="end running jobs, clean and stop every runner, "
                                 "disable the service")
@@ -300,6 +376,8 @@ def main(argv=None, env=None, run=subprocess.run, platform=sys.platform, uid=Non
               os.getuid() if uid is None else uid)
     if args.cmd == "status":
         return cmd_status(ctx)
+    if args.cmd == "init":
+        return cmd_init(ctx, args)
     config_path = garage_paths.machine_config_path(ctx.env)
     try:
         cfg = garage_config.load_machine_config(config_path)

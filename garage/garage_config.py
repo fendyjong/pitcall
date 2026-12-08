@@ -104,7 +104,8 @@ def parse_machine_config(text: str) -> dict:
 def load_machine_config(path: Path) -> dict:
     path = Path(path)
     if not path.is_file():
-        raise ConfigError(f"no garage config at {path}: copy {EXAMPLE_PATH} to {path} and edit it")
+        raise ConfigError(f"no garage config at {path}: run garage.py init --runners N "
+                          f"--recipe docker|lxd, or copy {EXAMPLE_PATH} to {path} and edit it")
     try:
         text = path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
