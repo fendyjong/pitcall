@@ -325,9 +325,9 @@ too short for several runners, and what they cut short would be left running, pe
 pitcall's CI never touches real runners or writes to GitHub. This check, on a real machine, covers
 the rest:
 
-1. Create a fine-grained token and its file (`chmod 600`), run `garage init --runners 2 --recipe
-   docker`, and run `garage start`. `garage status` shows the service running and both runners
-   stopped.
+1. Create a fine-grained token and its file (`chmod 600`), run
+   `garage init --runners 2 --recipe docker`, and run `garage start`. `garage status` shows the
+   service running and both runners stopped.
 2. Join two private test repos whose workflows have a `runs-on: [self-hosted, linux]` job that
    sleeps a minute and prints whether `ACTIONS_RUNNER_INPUT_JITCONFIG` is set.
 3. Trigger both. Each repo gets a runner, the containers start on demand, and both jobs run.

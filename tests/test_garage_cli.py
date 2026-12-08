@@ -97,7 +97,7 @@ def garage(env, *argv, run=None, platform="linux"):
 
 @pytest.mark.parametrize("argv", [["start"], ["stop"], ["join", "--repo", "octo/app"],
                                   ["leave", "--repo", "octo/app"]])
-def test_every_command_but_status_refuses_without_a_machine_config(home, capsys, argv):
+def test_every_command_but_status_and_init_refuses_without_a_machine_config(home, capsys, argv):
     env, _ = home
     run = FakeRun()
     assert garage(env, *argv, run=run) == 1
@@ -628,7 +628,9 @@ def test_init_reports_a_config_directory_it_cannot_create(home, capsys):
     Path(env["XDG_CONFIG_HOME"]).mkdir(parents=True)
     (Path(env["XDG_CONFIG_HOME"]) / "pitcall").write_text("a file, not a directory")
     assert garage(env, "init", "--runners", "2", "--recipe", "docker") == 1
-    assert "pitcall" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert f"cannot write {config_file(env)}" in err
+    assert "File exists" in err or "Not a directory" in err  # the OS reason
 
 
 def test_init_reports_a_missing_example(home, capsys, monkeypatch):
@@ -638,3 +640,55 @@ def test_init_reports_a_missing_example(home, capsys, monkeypatch):
     assert garage(env, "init", "--runners", "2", "--recipe", "docker") == 1
     assert str(missing) in capsys.readouterr().err
     assert not config_file(env).exists()
+
+
+def test_init_force_writes_through_a_symlinked_config(home, tmp_path):
+    env, _ = home
+    real = tmp_path / "dotfiles" / "garage.json"
+    real.parent.mkdir()
+    real.write_text("{}")
+    link = config_file(env)
+    link.parent.mkdir(parents=True)
+    link.symlink_to(real)
+    assert garage(env, "init", "--runners", "2", "--recipe", "docker", "--force") == 0
+    assert link.is_symlink()
+    assert json.loads(real.read_text())["runners"] == 2
+
+
+def test_init_without_flags_prints_the_spec_message_exactly(home, capsys):
+    env, _ = home
+    assert garage(env, "init") == 1
+    assert capsys.readouterr().err == (
+        "garage: init needs both --runners and --recipe; nothing was written.\n"
+        "  --runners N       how many runners (r1 … rN); each runs one job at a time\n"
+        "  --recipe docker   each runner is a privileged Docker container: a job in it can "
+        "become root on this machine\n"
+        "  --recipe lxd      each runner is an unprivileged LXD container; your user must be in "
+        "the lxd group, which is root-equivalent\n")
+
+
+def test_init_without_a_token_file_prints_the_spec_report_exactly(home, capsys):
+    env, _ = home
+    assert garage(env, "init", "--runners", "2", "--recipe", "docker") == 0
+    tok = token_path(env)
+    assert capsys.readouterr().out == (
+        f"garage: wrote {config_file(env)} (2 runners, docker recipe).\n"
+        "Next, the token. Create a fine-grained personal access token used for nothing else:\n"
+        "  Repository access:       each repo you will join\n"
+        "  Repository permissions:  Administration read and write, Actions read, Contents read\n"
+        "Put it in a file only you can read. Paste the token, press Enter, then Ctrl-D:\n"
+        f"  mkdir -p {tok.parent}\n"
+        f"  (umask 077; cat > {tok})\n"
+        f"  chmod 600 {tok}\n"
+        "Then: garage.py start to install and start the service, "
+        "and garage.py join in each repo's checkout.\n")
+
+
+def test_the_help_names_init_with_its_spec_line(home, capsys, monkeypatch):
+    env, _ = home
+    monkeypatch.setenv("COLUMNS", "200")  # argparse wraps help text to the terminal width
+    with pytest.raises(SystemExit) as exc:
+        garage(env, "--help")
+    assert exc.value.code == 0
+    assert re.search(r"^\s+init\s+write the machine config and print the token steps$",
+                     capsys.readouterr().out, re.M)

@@ -8,8 +8,8 @@ it came from, and a service pointing into it would crash-loop. This file is the 
 file that imports from `scripts/` (`tracker.origin_repo`, for `join` and `leave` run in a
 checkout); nothing under `garage/` imports anything outside it.
 
-Every subcommand except `status` and `init` refuses without the machine config and says where to copy
-it from. Service-manager commands go through an injected `run`, so tests never call
+Every subcommand except `status` and `init` refuses without the machine config and says where to
+copy it from. Service-manager commands go through an injected `run`, so tests never call
 `systemctl`, `launchctl` or `loginctl`.
 """
 
@@ -309,7 +309,7 @@ def cmd_init(ctx, args):
     text = json.dumps(raw, indent=2) + "\n"
     try:
         garage_config.parse_machine_config(text)
-        write_new_config(path, text)
+        write_new_config(path.resolve(), text)  # a symlinked config is written through
     except garage_config.ConfigError as exc:
         return fail(str(exc))
     except OSError as exc:
