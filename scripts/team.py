@@ -199,8 +199,11 @@ def handover_state(path: Path, mark: str) -> str:
     """`missing`, or which command wrote the handover, judged by its first line."""
     if not path.is_file():
         return "missing"
-    with open(path, encoding="utf-8", errors="replace") as handle:
-        first = handle.readline().rstrip("\r\n")
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            first = handle.readline().rstrip("\r\n")
+    except OSError as exc:
+        raise TeamError(f"cannot read the handover {path}: {exc}") from exc
     if first == f"command: {mark}":
         return "present, current"
     if first.startswith("command: "):

@@ -1,6 +1,7 @@
 """The team folder: found per repository, per machine, and never overwritten."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -281,3 +282,18 @@ def test_the_starter_rules_ask_instead_of_winning(env, tmp_path):
     assert ("Where a line here conflicts with a command or repeats it, the session asks "
             "you once and records your answer here.") in text
     assert "this file wins" not in text
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads a mode-000 file")
+def test_an_unreadable_handover_fails_naming_its_path(env, tmp_path):
+    """An unreadable handover is a `team:` failure (exit 1), not a traceback (#111)."""
+    folder = tmp_path / "t"
+    run(["set", str(folder)], env)
+    handover = folder / "HANDOVER-director.md"
+    handover.write_text("state\n")
+    handover.chmod(0)
+    try:
+        with pytest.raises(team.TeamError, match=str(handover)):
+            run(["where", "--role", "director"], env)
+    finally:
+        handover.chmod(0o644)
