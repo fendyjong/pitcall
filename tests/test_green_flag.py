@@ -264,6 +264,13 @@ def test_run_check_shows_both_streams_for_a_failing_check():
     assert output.index("out") < output.index("err")
 
 
+def test_run_check_treats_whitespace_only_stdout_as_empty():
+    returncode, output = green_flag.run_check(
+        "python3 -c \"import sys; print('  '); print('err', file=sys.stderr)\"")
+    assert returncode == 0
+    assert output.strip() == "err"
+
+
 @pytest.mark.parametrize("command", [
     "pytest -q 2>&1 | grep -q FAILED",
     "pytest -q > out.txt",
