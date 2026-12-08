@@ -165,6 +165,8 @@ def test_check_passes_when_every_lap_integrated_and_every_branch_merged(run):
     r = race(run["plan_wt"], "check", PLAN)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "verification OK" in r.stdout
+    assert "laps: 1 — all integrated" in r.stdout
+    assert "task branches: 2 — all merged into planbranch" in r.stdout
 
 
 def test_a_dispatched_lap_with_no_integrated_line_blocks_the_finish(run):
@@ -172,6 +174,9 @@ def test_a_dispatched_lap_with_no_integrated_line_blocks_the_finish(run):
     r = race(run["plan_wt"], "check", PLAN)
     assert r.returncode == 1, r.stdout + r.stderr
     assert "lap 2 was dispatched but never integrated" in r.stderr
+    # The summary must not contradict the FAIL line above it (#51).
+    assert "all integrated" not in r.stdout + r.stderr
+    assert "laps: 1 2 — 1 not integrated" in r.stdout
 
 
 def test_a_task_branch_not_actually_merged_is_caught_despite_a_clean_ledger(run):
@@ -188,6 +193,18 @@ def test_a_task_branch_not_actually_merged_is_caught_despite_a_clean_ledger(run)
     r = race(run["plan_wt"], "check", PLAN)
     assert r.returncode == 1, r.stdout + r.stderr
     assert f"{b} is NOT merged" in r.stderr
+    # The summary must not contradict the FAIL line above it (#51).
+    assert "all merged" not in r.stdout + r.stderr
+    assert "task branches: 3 — 1 not merged into planbranch" in r.stdout
+
+
+def test_a_ledger_with_no_dispatched_lap_prints_no_laps_line(run):
+    write_ledger(run["plan_wt"], [], [])
+    r = race(run["plan_wt"], "check", PLAN)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "ledger records no dispatched lap" in r.stderr
+    assert "all integrated" not in r.stdout + r.stderr
+    assert "laps:" not in r.stdout
 
 
 def test_a_ledger_naming_another_plan_is_refused(run):
