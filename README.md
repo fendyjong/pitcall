@@ -33,7 +33,9 @@ add `--scope project` to the install line to record it in the repository's `.cla
 for everyone who works there.
 
 **What you get:** the skills `pitcall:brainstorming` and `pitcall:race`, the commands
-`/pitcall:setup` and `/pitcall:spec-review`, and the scripts under `scripts/`. The scripts need
+`/pitcall:setup`, `/pitcall:spec-review`, `/pitcall:circuit`, `/pitcall:director`,
+`/pitcall:brainstormer`, `/pitcall:racer` and `/pitcall:garage`, and the scripts under
+`scripts/`. The scripts need
 `python3`, `git` and a signed-in [`gh`](https://cli.github.com); they use nothing outside the
 standard library.
 
