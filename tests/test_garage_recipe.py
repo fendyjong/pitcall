@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "garage"))
 import garage_recipe  # noqa: E402
 
 RECIPES = ROOT / "garage" / "recipes"
-COMMANDS = ("start", "stop", "exec", "cleanup")
+COMMANDS = ("start", "stop", "exec", "cleanup", "limits")
 SECRET = "jit-secret-value"
 JIT = "ACTIONS_RUNNER_INPUT_JITCONFIG"
 
@@ -246,7 +246,7 @@ def test_each_repo_has_its_own_record(tmp_path):
 
 
 @pytest.mark.parametrize("kind", ["docker", "lxd"])
-def test_a_recipe_ships_four_executable_scripts_and_a_readme(kind):
+def test_a_recipe_ships_five_executable_scripts_and_a_readme(kind):
     directory = RECIPES / kind
     assert (directory / "README.md").is_file()
     for command in COMMANDS:
@@ -304,6 +304,35 @@ def logged_argv(tmp_path):
 
 def recorded_calls(tmp_path):
     return [c for c in (tmp_path / "argv").read_text().split("END-OF-CALL\n") if c]
+
+
+def test_the_lxd_limits_sets_both_keys_in_one_call(tmp_path):
+    env = fake_tools(tmp_path, PITCALL_CPU="10", PITCALL_MEMORY="12GiB")
+    assert run_recipe("lxd", "limits", [], env).returncode == 0
+    assert recorded_calls(tmp_path) == [
+        "config\nset\npitcall-garage-r1\nlimits.cpu=10\nlimits.memory=12GiB\n"]
+
+
+def test_the_docker_limits_updates_cpu_memory_and_leaves_swap_unlimited(tmp_path):
+    env = fake_tools(tmp_path, PITCALL_CPU="10", PITCALL_MEMORY="12GiB")
+    result = run_recipe("docker", "limits", [], env)
+    assert result.returncode == 0 and result.stdout == ""
+    assert recorded_calls(tmp_path) == [
+        "update\n--cpus\n10\n--memory\n12GiB\n--memory-swap\n-1\npitcall-garage-r1\n"]
+
+
+@pytest.mark.parametrize("kind", ["docker", "lxd"])
+@pytest.mark.parametrize("missing", ["PITCALL_CPU", "PITCALL_MEMORY"])
+def test_limits_fails_with_a_message_without_its_values(tmp_path, kind, missing):
+    env = fake_tools(tmp_path, PITCALL_CPU="10", PITCALL_MEMORY="12GiB")
+    del env[missing]
+    result = run_recipe(kind, "limits", [], env)
+    assert result.returncode != 0 and missing in result.stderr
+    assert not (tmp_path / "argv").exists()
+
+
+def test_limits_gets_a_minute():
+    assert garage_recipe.LIMITS_TIMEOUT_SECONDS == 60
 
 
 def test_the_docker_job_names_its_variables_and_never_their_values(tmp_path):

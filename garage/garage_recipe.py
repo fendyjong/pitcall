@@ -18,6 +18,7 @@ from dataclasses import dataclass
 OUTPUT_TAIL = 4000
 RECORD_DIR = "/var/lib/pitcall-garage/setup"
 TIMEOUT_SECONDS = 3600  # a hung recipe command (apt-get, cloud-init) must not hold a runner forever
+LIMITS_TIMEOUT_SECONDS = 60  # setting a limit is one quick call to lxc or docker
 
 
 @dataclass
