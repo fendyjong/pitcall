@@ -70,9 +70,13 @@ class Garage:
         self.spawn = spawn or _thread
         self.log = log or _stderr
         self.version = version
+        # Whether the recipe this service started with can set limits; a recipe change applies
+        # at the next garage start, like every recipe change.
+        self.has_limits = "limits" in recipe.commands
+        self._told_no_limits = False
         # The recipe started each job's process group, so its killpg is the one that ends it.
         self.worker = garage_worker.Worker(cfg["id"], api, recipe, clock=clock, log=self.log,
-                                           killpg=recipe.killpg)
+                                           killpg=recipe.killpg, limits=self._limits_for_runners)
         self.slots = {f"r{n}": garage_worker.Slot(f"r{n}") for n in range(1, cfg["runners"] + 1)}
         self.repo_status: dict[str, dict] = {}
         self.sections: dict[str, garage_config.RunnerSection] = {}
@@ -289,12 +293,26 @@ class Garage:
                 deadline = self.cfg["pickup_deadline_minutes"] * 60
                 for slot in self.slots.values():
                     self.worker.check_pickup(slot, now, deadline)
+        self._tell_no_limits()
         idle = self.cfg["idle_timeout_minutes"] * 60
         for slot in self.slots.values():
+            self.worker.sync_limits(slot)  # on this thread, as stop is: it never hands out
             self.worker.stop_idle(slot, now, idle)
             if slot.state == "broken" and slot.retry_at is not None and now >= slot.retry_at:
                 self._start(lambda s=slot: self.worker.retry(s, self.clock()))
         self.write_state()
+
+    def _limits_for_runners(self):
+        """The limits in force in the config last read; None when the recipe cannot set them."""
+        return garage_config.limits_in_force(self.cfg) if self.has_limits else None
+
+    def _tell_no_limits(self) -> None:
+        if (self.has_limits or self._told_no_limits
+                or garage_config.limits_in_force(self.cfg) is None):
+            return
+        self._told_no_limits = True
+        self.log("config: limits are set, but the recipe this service started with has no "
+                 "limits command, so none are applied: add recipe.limits and run garage start")
 
     def reconcile(self) -> None:
         now = self.clock()
@@ -375,7 +393,9 @@ class Garage:
         return {"version": self.version, "pid": os.getpid(), "written_at": self.clock(),
                 "config_error": self.config_error,
                 "token_expiration": getattr(self.api, "token_expiration", None),
-                "paused_until": self.paused_until, "runners": runners, "repos": repos}
+                "paused_until": self.paused_until, "runners": runners, "repos": repos,
+                "limits_command": self.has_limits,
+                "limits": garage_config.limits_in_force(self.cfg)}
 
     def write_state(self) -> None:
         garage_state.write_state(self.state_path, self.state())

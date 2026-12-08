@@ -18,6 +18,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 
+import garage_config
 import garage_decide
 import garage_github
 import garage_recipe
@@ -63,12 +64,17 @@ class Slot:
     ended_by_garage: bool = False
     proc: object | None = None
     count: int = 0
+    limits: dict | None = None  # {"cpu", "memory"} last applied successfully; None: unknown
+    limits_tried: dict | None = None  # the last limits tried, whatever came of it
+    limits_error: str | None = None
+    apply_lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
     def to_state(self) -> dict:
         return {"state": self.state, "repo": self.repo, "labels": self.labels,
                 "registration": self.registration_name, "job": self.job, "error": self.error,
-                "retry_at": self.retry_at, "since": self.since}
+                "retry_at": self.retry_at, "since": self.since, "limits": self.limits,
+                "limits_error": self.limits_error}
 
 
 @dataclass
@@ -80,9 +86,12 @@ class Outcome:
 
 class Worker:
     def __init__(self, garage_id: str, api, recipe, clock=time.time, log=_stderr,
-                 killpg=os.killpg):
+                 killpg=os.killpg, limits=None):
         self.garage_id, self.api, self.recipe, self.clock, self.log, self.killpg = (
             garage_id, api, recipe, clock, log, killpg)
+        # The limits in force (garage_config.limits_in_force's shape) or None, read at each use;
+        # already None when the recipe cannot set limits.
+        self.limits = limits or (lambda: None)
 
     # --- slot changes, always under the slot's lock --------------------------------------------
 
@@ -136,6 +145,58 @@ class Worker:
             self.log(f"{repo}: GitHub kept registration {runner_id}: it is busy")
         return deleted
 
+    # --- limits ---------------------------------------------------------------------------------
+
+    def _wanted(self) -> dict | None:
+        force = self.limits()
+        return None if force is None else {"cpu": force["cpu"], "memory": force["memory"]}
+
+    def apply_limits(self, slot: Slot, only_if_changed: bool = True) -> None:
+        """Set the runner to the limits in force, read when this runs, one application per runner
+        at a time. A failure is recorded on the slot and logged; it never breaks the runner."""
+        with slot.apply_lock:
+            want = self._wanted()
+            if want is None:
+                return
+            with slot.lock:
+                if only_if_changed and slot.limits_tried == want:
+                    return
+                slot.limits_tried = want
+            try:
+                result = self.recipe.run(
+                    "limits", slot.name,
+                    extra_env={"PITCALL_CPU": str(want["cpu"]), "PITCALL_MEMORY": want["memory"]},
+                    timeout=garage_recipe.LIMITS_TIMEOUT_SECONDS)
+                error = None if result.returncode == 0 else _last_line(result.output)
+            except Exception as exc:  # fork's EAGAIN and the like: recorded, never raised
+                error = f"limits could not run: {_reason(exc)}"
+            with slot.lock:
+                if error is None:
+                    slot.limits, slot.limits_error = want, None
+                else:
+                    slot.limits_error = error
+        if error is not None:
+            self.log(f"{slot.name}: limits not applied — {error}")
+
+    def sync_limits(self, slot: Slot) -> None:
+        """On the service's loop thread: bring a running runner to the limits in force. A raise is
+        applied at once; a lowering, or limits not known, only while the runner is idle. A busy
+        runner gets a lowering before its next job (run_job). A stopped runner gets the limits at
+        its next start."""
+        want = self._wanted()
+        if want is None:
+            return
+        with slot.lock:
+            if not slot.container_running or slot.limits_tried == want:
+                return
+            have = slot.limits
+            lowers = (have is None or want["cpu"] < have["cpu"]
+                      or garage_config.memory_mib(want["memory"])
+                      < garage_config.memory_mib(have["memory"]))
+            if lowers and slot.state != "idle":
+                return
+        self.apply_limits(slot)
+
     # --- the lifecycle --------------------------------------------------------------------------
 
     def run_job(self, slot: Slot, repo: str, labels: list[str], section) -> Outcome:
@@ -150,14 +211,18 @@ class Worker:
                                 **FREE_FIELDS)
 
     def _run_job(self, slot: Slot, repo: str, labels: list[str], section) -> Outcome:
-        if not slot.container_running:
+        started = not slot.container_running
+        if started:
             self._update(slot, state="starting")
             result = self.recipe.run("start", slot.name, repo)
             if result.returncode != 0:
                 return self._broken(
                     slot, f"start exited {result.returncode}: {_last_line(result.output)}",
                     **FREE_FIELDS)
-            self._update(slot, container_running=True)
+            self._update(slot, container_running=True, limits=None, limits_tried=None)  # maybe new
+        # No job runs in the runner yet, so a lowering is safe here. After a start, whatever was
+        # applied before: start may have created a new container.
+        self.apply_limits(slot, only_if_changed=not started)
         if section.setup:
             self._update(slot, state="setup")
             result = self.recipe.run(
