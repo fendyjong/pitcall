@@ -62,6 +62,14 @@ claude --plugin-dir ./pitcall
 
 That loads the checkout for one session only.
 
+### Upgrading to 0.20.3
+
+- `qualifying` now checks migration numbers only in the folders `migration_homes` lists. Before,
+  it checked every folder named `migrations`. A project that relied on that without listing its
+  folders must list each one.
+- A project whose migration names carry more than leading digits sets `migration_number_pattern`
+  (see `docs/configuration.md`).
+
 ### Upgrading to 0.17.0
 
 0.17.0 adds the garage (see "The garage", below) and removes everything 0.16.0 kept working for
