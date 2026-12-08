@@ -47,6 +47,7 @@ It is split so that its cost does not grow with the project.
 | Reader | Reads | When |
 |---|---|---|
 | the session writing a spec | the index once; then the sectors the issue touches | per spec |
+| a session about to ask its human how the project should behave | the index; the sector the question is about | before asking |
 | `/pitcall:spec-review` | the index and the sectors the spec's work touches | once per review |
 | the race's final review | the index and the sectors the branch's changes touch | once per review |
 | a driver implementing one task | nothing | the spec and the plan carry what it needs |
@@ -57,6 +58,9 @@ It is split so that its cost does not grow with the project.
   circuit on the issue's branch, so they land with the work and not before it.
 - **During the race,** where what gets built differs from what a sector says about how the
   project is built, the sector is corrected in the same branch.
+- **When a session had to ask,** or had a ruling from an older issue confirmed, the line
+  goes in on the branch of the work that needed it. Once `/pitcall:circuit` has started a circuit,
+  that is how it grows: by need, never by going back through old issues.
 
 ## What keeps it true
 

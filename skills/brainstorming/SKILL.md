@@ -302,7 +302,7 @@ your path and complete them in order.
 
 **Bounded:**
 1. **Explore project context** — check files, docs, recent commits
-2. **Ask clarifying questions** — one at a time, the ones that matter
+2. **Ask clarifying questions** — one at a time, the ones that matter, each only after looking for its answer (Look before you ask, below)
 3. **Present short design in chat** — approach, files touched, testing, and the ending (Bounded Endings, above), and for a direct ending the finish line that section gives
 4. **Get approval** — STOP and wait for an explicit yes; presenting the design and starting in the same breath is skipping the gate
 5. **Take the ending** — **directly**: follow Finishing a Direct Change — no spec comment and no plan document, and the same finish as a race; **through race**: make sure the work issue exists and is claimed (created if there is none), adopt its branch in a worktree, post the approved design as the spec comment, and invoke pitcall:race
@@ -310,7 +310,7 @@ your path and complete them in order.
 **Architectural:**
 1. **Explore project context** — check files, docs, recent commits
 2. **Offer a prototype just-in-time** — NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on a yes, draw it with pitcall:prototype. If no visual question ever arises, never offer it. See the Prototypes section below.
-3. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
+3. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria, each only after looking for its answer (Look before you ask, below)
 4. **Propose 2-3 approaches** — with trade-offs and your recommendation
 5. **Present design** — in sections scaled to their complexity, get user approval after each section
 6. **Create the isolated workspace** — the spec is a comment rather than a file, but the plan that follows it is a file; make (or confirm) the worktree before handing off. See Create the Workspace below.
@@ -399,6 +399,48 @@ spike stops at "present the probe, get a nod"). Sections from
 **Exploring approaches** onward are architectural-path depth — for
 bounded work, context plus a few questions plus a short in-chat design
 is the whole process.
+
+**Look before you ask:**
+
+A question your human partner has already answered costs them twice, and a different
+answer the second time breaks what rests on the first. So before any question about how
+the project should behave, look for the answer, and stop at the first source that has
+it:
+
+1. **The circuit.** `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/circuit.py where` prints its
+   folder. Read `circuit.md` there in full, once, before your first question, and each
+   sector the request touches. Exit 3 → the project has no circuit; go on to step 2.
+2. **The issues cited beside the code you are about to change**, in a comment or in a
+   test. In such an issue two things are decisions: its spec (the comment whose first line
+   starts `# Spec:`) when its status line says approved and not by delegation, and a
+   comment that records your human partner's own answer. A draft, a proposal, a discussion
+   and an amendment added below a spec are not, unless the amendment's line says your human
+   partner decided it. An issue you cannot read (offline, no access) → say so and ask.
+
+Then:
+
+- **The circuit answers** → do not ask. Follow it, and name it in the design or spec your
+  human partner approves: "already decided: <the line> (#<n>)". They may change it; until
+  they do, it stands.
+- **Only an issue answers** → confirm it before you follow it, because an issue is a log
+  and may have been overtaken: quote the decision and its issue, and ask your human
+  partner whether it still stands. Their answer is a ruling, so it is asked once.
+- **The circuit and an issue differ** → the circuit is current and the issue is history.
+  That is not a question.
+- **Two circuit lines disagree, or two issues where the circuit is silent** → that is your
+  question. Quote both with their sources and ask which stands.
+- **Nothing answers** → ask.
+
+A ruling is an answer a later session would have to ask for again. Record each one in the
+turn you get it: in the spec or design your human partner approves, in their words. Where
+the project has a circuit and the work has an issue, the ruling also goes into the circuit,
+one line ending with that issue, on the work's branch so it lands with the work. A ruling
+from an older issue that they confirmed goes in the same way, ending with the issue it
+came from.
+A ruling that leads to no work of its own (a "no", an issue closed unbuilt) has no branch:
+record it on its issue, and put its line into the circuit on the next branch you write
+circuit lines on, ending with its own issue. Do not go looking for other old decisions to
+copy in.
 
 **Understanding the idea:**
 

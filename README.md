@@ -66,6 +66,13 @@ claude --plugin-dir ./pitcall
 
 That loads the checkout for one session only.
 
+### Upgrading to 0.22.3
+
+A brainstorming session now looks for an earlier decision before it asks you: in the circuit,
+then in the issues cited beside the code it changes. What the circuit says it follows and
+names in the design or spec you approve. What it finds only in an older issue it asks you to
+confirm once. Either way the ruling reaches the circuit with the work.
+
 ### Upgrading to 0.22.1
 
 In a team, a racer no longer repairs everything its first whole-branch review finds. It fixes
