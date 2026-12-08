@@ -172,14 +172,14 @@ Check whether this machine has a garage config:
 `test -f "${XDG_CONFIG_HOME:-$HOME/.config}/pitcall/garage.json"`.
 
 - Absent → offer, once, to set up a garage on this machine: one pool of self-hosted CI runners
-  shared by the repos that join it (`docs/garage.md`). Say that it needs Docker or LXD and a
-  dedicated token. Only if your human partner says yes, ask how many runners and which recipe,
-  relaying the trust line of each recipe from `garage.py init`'s own message (run it with no
-  flags to print them), and run
+  shared by the repos that join it (`${CLAUDE_PLUGIN_ROOT}/docs/garage.md`). Say that it needs
+  Docker or LXD and a dedicated token. Only if your human partner says yes, ask how many runners
+  and which recipe, relaying the trust line of each recipe from `garage.py init`'s own message
+  (run it with no flags to print them), and run
   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/garage.py init --runners <N> --recipe <docker|lxd>` with
   the values they name. Never choose the recipe or the count yourself, never pass `--force`, and
-  never ask for, read or write the token: relay the token steps `init` prints. Do not run
-  `garage start` or `garage join` in this run.
+  never ask for, read or write the token: relay the token steps `garage.py init` prints. Do not
+  run `garage start` or `garage join` in this run.
 - Present → offer, once, to run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/garage.py join` for this
   checkout. Run it only if your human partner says yes. Without `--yes` it writes nothing: it
   prints the repo's visibility, whether the token covers it, the label sets it found and the
