@@ -435,6 +435,65 @@ attach_sweep_section() {
   fi
 }
 
+# --- closing keywords nobody chose -------------------------------------------
+# `--fill` builds the PR body from the branch's commit messages, so prose that
+# only mentions "Closes #12" becomes a live keyword and the merge closes #12
+# (#45). GitHub also acts on a keyword in a commit message once the commit
+# reaches the default branch, so the commits are read as well as the body.
+#
+# This step REPORTS every keyword the race did not add -- its own issue's and
+# the sweep's are subtracted -- and never strips or rewrites one: deciding is
+# the racer's job (SKILL.md, Phase 3). Soft and spoken like the steps before
+# it: it never edits the PR and never changes grid's exit status.
+#
+# The rule is `body_closes`'s, so it lives in one place: a loose grep collects
+# candidate numbers, and `body_closes` decides each one -- which is what keeps
+# `encloses #12` and `#12abc` out. Other forms GitHub accepts (owner/repo#N, an
+# issue URL) are not read.
+keyword_candidates() {
+  grep -oiE "(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]+#[0-9]+" <<< "$1" |
+    grep -oE '[0-9]+$' | sort -un || true
+}
+
+report_unchosen_keywords() {
+  local pr_ref="${1:-}" body="" log="" listed="" rc n where state found=0
+  if [ -z "$pr_ref" ]; then
+    note "no PR to read -- closing keywords checked in the commit messages only."
+  elif ! body="$(gh pr view "$BRANCH" --json body -q .body 2>/dev/null)"; then
+    body=""
+    note "could not read the PR body -- closing keywords checked in the commit messages only."
+  fi
+  if ! log="$(git log --format=%B "origin/$BASE..HEAD" 2>/dev/null)"; then
+    log=""
+    note "could not read the branch's commit messages -- closing keywords checked in the PR body only."
+  fi
+
+  rc=0
+  listed="$("$HERE/race-ledger" closes "$LEDGER")" || rc=$?
+  if [ "$rc" != 0 ]; then
+    listed=""
+    note "'race-ledger closes' exited $rc -- the sweep's own numbers may appear below."
+  fi
+  listed=" $(printf '%s ' $listed)"
+
+  for n in $(keyword_candidates "$body"$'\n'"$log"); do
+    [ "$n" != "$CLOSES_ISSUE" ] || continue
+    case "$listed" in *" $n "*) continue ;; esac
+    where=""
+    if body_closes "$body" "$n"; then where="the PR body"; fi
+    if body_closes "$log" "$n"; then where="${where:+$where and }a commit message"; fi
+    [ -n "$where" ] || continue
+    case "$(gh issue view "$n" --json state -q .state 2>/dev/null)" in
+      OPEN)   state="open now" ;;
+      CLOSED) state="already closed" ;;
+      *)      state="state unknown" ;;
+    esac
+    note "closing keyword for #$n in $where -- not added by this race; merging closes #$n ($state)."
+    found=1
+  done
+  [ "$found" = 0 ] || note "Compare each with the spec before 'race finish' (SKILL.md, Phase 3)."
+}
+
 note() { printf '  %s\n' "$*"; }
 bad()  { printf '  FAIL: %s\n' "$*" >&2; fail=1; }
 
@@ -524,6 +583,7 @@ grid)
     attach_closing_keyword "${pr:-}"
     mark_in_review "${pr:-}"
     attach_sweep_section "${pr:-}"
+    report_unchosen_keywords "${pr:-}"
   fi
   echo ""
   note "PUSHED (PR ${pr:-<PR>}, base $BASE). Before merging, re-check freshness:"
