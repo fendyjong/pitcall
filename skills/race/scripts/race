@@ -514,8 +514,13 @@ else
   integrated="$(grep -oE '^Lap ([0-9]+): integrated'  "$LEDGER" | grep -oE '[0-9]+' | sort -un || true)"
 
   [ -n "$dispatched" ] || bad "ledger records no dispatched lap"
+  # Counted, so the summary below never says "all integrated" after a FAIL (#51).
+  not_integrated=0
   for w in $dispatched; do
-    printf '%s\n' "$integrated" | grep -qx "$w" || bad "lap $w was dispatched but never integrated — finish the lap first"
+    printf '%s\n' "$integrated" | grep -qx "$w" || {
+      bad "lap $w was dispatched but never integrated — finish the lap first"
+      not_integrated=$((not_integrated + 1))
+    }
   done
   # Stop markers are exact lines (`Task <N>: BLOCKED`, `Final review #<k>:
   # BLOCKED`), and a later line for the same subject resolves one. The word
@@ -533,7 +538,10 @@ else
   guard_rc=0
   guard="$("$HERE/race-ledger" sweep-guard "$LEDGER" 2>&1)" || guard_rc=$?
   [ "$guard_rc" = 0 ] || bad "${guard#race: }"
-  note "laps: $(printf '%s' "$dispatched" | tr '\n' ' ')— all integrated"
+  if [ -n "$dispatched" ]; then
+    laps="laps: $(printf '%s\n' "$dispatched" | paste -sd ' ') —"
+    if [ "$not_integrated" = 0 ]; then note "$laps all integrated"; else note "$laps $not_integrated not integrated"; fi
+  fi
 fi
 
 # Every task branch must already be an ancestor of the plan branch. A lap whose
@@ -541,14 +549,22 @@ fi
 # merge; nothing else in the workflow would notice.
 task_branches="$(git for-each-ref --format='%(refname:short)' "refs/heads/${SLUG}-t*" || true)"
 if [ -n "$task_branches" ]; then
+  not_merged=0
   for b in $task_branches; do
-    git merge-base --is-ancestor "$b" HEAD 2>/dev/null \
-      || bad "task branch $b is NOT merged into $BRANCH — the ledger claims otherwise"
+    git merge-base --is-ancestor "$b" HEAD 2>/dev/null || {
+      bad "task branch $b is NOT merged into $BRANCH — the ledger claims otherwise"
+      not_merged=$((not_merged + 1))
+    }
   done
   # `grep -c .` counts non-empty LINES. `printf '%s' … | wc -l` counted NEWLINES,
   # so an unterminated list reported n-1 — six branches as five. A verification
   # tool that miscounts by one is a verification tool nobody trusts.
-  note "task branches: $(printf '%s\n' "$task_branches" | grep -c .) — all merged into $BRANCH"
+  n_branches="$(printf '%s\n' "$task_branches" | grep -c .)"
+  if [ "$not_merged" = 0 ]; then
+    note "task branches: $n_branches — all merged into $BRANCH"
+  else
+    note "task branches: $n_branches — $not_merged not merged into $BRANCH"
+  fi
 else
   note "task branches: none found for slug '$SLUG'"
 fi
