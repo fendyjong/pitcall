@@ -318,7 +318,7 @@ that serves every repo that joins it: a pitcall user service (systemd on Linux, 
 polls the joined repos for queued jobs and registers a one-job runner for whichever repo's turn it
 is. It is off until you start it:
 
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/garage.py init|start|stop|status|join|leave`
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/garage.py init|start|stop|status|join|leave|boost|unboost`
 
 [`docs/garage.md`](docs/garage.md) covers the token it needs, the machine config, the Docker and
 LXD recipes, joining a repo, what `status` shows, and the acceptance check to run on a real
