@@ -70,9 +70,9 @@ project:
 
 | File | Written by | Holds |
 |---|---|---|
-| `RULES.md` | you | this project's own rules: the board, what only one racer may use at a time, what is reserved for you, the rules a racer must carry |
-| `HANDOVER-director.md` | the director | the state of the default branch, one line per racer, the order of work, approved specs waiting |
-| `HANDOVER-brainstormer.md` | the brainstormer | how you want to be worked with, what was approved, where each unfinished spec stands |
+| `RULES.md` | you; a session writes in an answer you gave | this project's own rules: the board, what only one racer may use at a time, what is reserved for you, the rules a racer must carry |
+| `HANDOVER-director.md` | the director | the `command:` mark, then the state of the default branch, one line per racer, the order of work, approved specs waiting |
+| `HANDOVER-brainstormer.md` | the brainstormer | the `command:` mark, then how you want to be worked with, what was approved, where each unfinished spec stands |
 
 A racer writes no handover. It resumes from its race ledger and its worktree, the ones
 the director names.
@@ -100,7 +100,8 @@ Each role command runs `team.py where` and reads the folder without being told:
 
 | It finds | It does |
 |---|---|
-| the folder and its handover | reads `RULES.md` and the handover, checks them against the live state, and resumes; a racer reports its line in the director's handover and waits for the director |
+| the folder and a handover its command wrote (current) | reads `RULES.md` and the handover, checks them against the live state, and resumes; a racer reports its line in the director's handover and waits for the director |
+| the folder and a handover an older command wrote | follows the command, reads the handover as a report of state, checks it against the live state, and rewrites it before other work |
 | the folder, no handover | reads `RULES.md` and starts as the first session of its role |
 | no folder recorded (exit 3), or a recorded folder that is not there (exit 4) | asks you which folder to use; a racer stops and tells you instead |
 
@@ -109,5 +110,8 @@ A command's argument can name another folder for one session.
 ## Where the rules live
 
 The commands carry what is true of the role in any project. `RULES.md` carries what is
-true of your project. Where the two disagree, `RULES.md` wins, and every role command
-says so.
+true of your project. Where a line of `RULES.md` conflicts with a command or repeats it,
+the session asks you once and holds only that point until you answer. It writes your
+answer into `RULES.md`: a line marked `(confirmed <date>)` wins over the command from then
+on, and a line you drop is deleted. Remove the mark from a line to be asked about it
+again.
