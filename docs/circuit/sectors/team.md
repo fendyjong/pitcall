@@ -1,0 +1,67 @@
+# Sector: team and circuit
+
+How several sessions share one project (director, brainstormer, racers), and the circuit
+they work from. Read when work touches `commands/director.md`, `commands/brainstormer.md`,
+`commands/racer.md`, `commands/circuit.md`, `scripts/team.py`, `scripts/circuit.py`,
+`docs/team.md` or `docs/circuit.md`.
+
+## Rulings: the team
+
+- Fixed roles: one director, one brainstormer, and racers numbered 1…N; each session is
+  named after its role, because sessions message each other by those names. (#72, docs/team.md)
+- The director orders the work, hands approved specs out and plans what races in parallel;
+  it never brainstorms, writes or splits a spec, writes code or races. (docs/team.md)
+- The brainstormer writes and reviews specs with the human and splits an issue too large for
+  one spec into sub-issues; it never races or assigns work. (docs/team.md)
+- A racer races one approved spec at a time, exactly as the director instructs; it never
+  picks work or changes a spec. It is called racer, not driver, because a driver is already
+  the per-task subagent. (#72, docs/team.md)
+- The human approves every spec except a follow-up the brainstormer approves under
+  delegation, marked `approved by the brainstormer (delegated)`; delegation never chains
+  and never settles drift or a sub-issue. (docs/team.md, commands/brainstormer.md)
+- A racer is cleared by the human after each race: one session cannot clear another, and a
+  racer cannot clear itself. (docs/team.md)
+- The project's `RULES.md` wins over a role command wherever they disagree. (docs/team.md)
+- The team folder lives outside the repository, because a git-ignored folder inside the
+  checkout is missing from every linked worktree; `team.py set` refuses one inside it.
+  (#72, docs/team.md)
+- The folder's path is recorded per machine in `~/.config/pitcall/team.json`, keyed by
+  `owner/name`, never in the committed config; pitcall does not sync it between machines.
+  (docs/team.md, docs/configuration.md)
+- `team.py` never overwrites a file in the folder. (scripts/team.py)
+- Usage budget defaults: below 90% racers race in parallel; at 90% the director pauses every
+  racer at a safe point and races one at a time, closest to a landed PR first; at 99–100% the
+  director and the brainstormer write their handovers. A project's `RULES.md` can change the
+  numbers. (docs/team.md)
+- A racer writes no handover; it resumes from its race ledger and worktree. (docs/team.md)
+
+## Rulings: the circuit
+
+- The circuit is the project as it stands; issues are the log of how it got there. A changed
+  truth replaces its line, never sits beside it. (docs/circuit.md)
+- It holds only what the code cannot say, one line per ruling ending with its source, and no
+  status. (docs/circuit.md)
+- It is tracked on purpose, so it changes in the same pull request that changes the truth.
+  (docs/circuit.md)
+- An index read in full plus sectors read only when work touches them, so its cost does not
+  grow with the project; caps are 200 lines for the index and 400 per sector. (docs/circuit.md)
+- A spec's rulings are written into the circuit on the issue's branch when the spec is
+  approved, so they land with the work and not before it. (docs/circuit.md)
+- Spec review never fixes a contradiction with the circuit mechanically; only a person says
+  whether the spec is wrong or the ruling is changing. (docs/circuit.md)
+- The race's final review treats a circuit statement the branch made false and did not
+  correct as an introduced must-fix finding. (docs/circuit.md)
+- The racer runs `circuit.py check` before the final review. (#74)
+- `/pitcall:circuit` fills a circuit only from sources it can cite and asks the human, in one
+  batch, for what it cannot; it never writes on the default branch. (#76)
+- The brainstormer names `/pitcall:circuit` when a project has no circuit but never starts one
+  itself. (#76)
+- Every circuit step does nothing in a project whose config does not set `circuit_dir`
+  (exit 3). (#74, docs/circuit.md)
+
+## How it is built
+
+- The role commands carry what is true of a role in any project; the team folder's
+  `RULES.md` carries what is true of one project.
+- `scripts/team.py` (`where`, `set`) finds and starts the folder; `scripts/circuit.py`
+  (`where`, `init`, `check`) does the same for the circuit.

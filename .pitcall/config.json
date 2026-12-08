@@ -16,5 +16,6 @@
   "regenerated_paths": [],
   "refresh_commands": [],
   "migration_homes": [],
-  "backlog_milestone": "Backlog"
+  "backlog_milestone": "Backlog",
+  "circuit_dir": "docs/circuit/"
 }
