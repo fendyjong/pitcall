@@ -132,7 +132,8 @@ def test_a_wrongly_typed_never_commit_paths_is_a_config_error(repo):
     assert "never_commit_paths" in err
 
 
-@pytest.mark.parametrize("entry", ["", "./", "/", "/gen"])
+@pytest.mark.parametrize("entry", ["", "./", "/", "/gen",
+                                   ".", "..", "../x", "a/../b", "gen/./", "a//b"])
 def test_a_never_commit_entry_that_enforces_nothing_is_a_config_error(repo, entry):
     commit(repo, {"gen/x": "x\n"}, "generated")
     write_config(repo, never_commit_paths=[entry])
@@ -141,6 +142,16 @@ def test_a_never_commit_entry_that_enforces_nothing_is_a_config_error(repo, entr
     cfg = repo / ".pitcall" / "config.json"
     assert (f"never_commit_paths in {cfg}: {entry!r} is not a path relative to the "
             f"project root") in err
+
+
+@pytest.mark.parametrize("entry, committed", [
+    ("gen", "gen/x"), ("gen/", "gen/x"), ("./gen", "gen/x"), ("a/b.txt", "a/b.txt")])
+def test_a_never_commit_entry_relative_to_the_root_is_enforced(repo, entry, committed):
+    commit(repo, {committed: "x\n"}, "generated")
+    write_config(repo, never_commit_paths=[entry])
+    code, _, err = run(repo, "--base", "main")
+    assert code == 1
+    assert "FAIL [never-commit]" in err
 
 
 def test_check_selects_and_orders(repo):
