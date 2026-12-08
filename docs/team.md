@@ -35,6 +35,10 @@ run its command: the sessions message each other by those names.
    clear another, and a racer cannot clear itself.
 
 A racer's question about the spec goes to the director, who passes it to the brainstormer.
+So does its first whole-branch review. The racer repairs on its own only what its branch
+broke. Everything else it would fix (the sweep) or ask (a design fork) waits for the
+brainstormer's answer; the brainstormer answers from the approved spec and the circuit,
+brings you what they do not settle, and writes any amendment to the spec itself.
 You approve every spec except a delegated follow-up, and each of those is named to you in
 the next briefing. Everything after the spec runs without asking you, except what your
 `RULES.md` reserves for you. Your `RULES.md` can narrow the delegation or withdraw it.

@@ -108,6 +108,11 @@ Empty, or a team folder to use instead of the recorded one.
   you decide who lands first when two branches compete.
 - A spec or design question from a racer goes to the brainstormer. A process question you
   settle yourself. Anything `RULES.md` reserves for your human partner goes to them.
+- A racer's review #1 message goes to the brainstormer as it is, in the same turn. A racer
+  that says "Waiting for an answer: yes" is stopped until the brainstormer answers: count
+  it as waiting, not racing. Tell the brainstormer, when it asks, which files the specs
+  being raced touch. No brainstormer listed → tell your human partner, and tell the racer
+  to take the answer from them in its own session.
 - **When a race completes,** the racer reports the pull request, the commit it landed as,
   and its follow-up issues or "no follow-ups". Put the follow-ups on the board, then tell
   your human partner which racer finished which issue and that it is ready to be cleared.

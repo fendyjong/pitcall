@@ -1299,6 +1299,9 @@ gets a `Seen: #<N>` line — or `note`, when it is `introduced` — and either w
 the finding on `#N` before `race grid`. "Not now" keeps its meaning — `issue`, or `note` when
 `introduced` — and posts no comment.
 
+**A racer in a team** (`/pitcall:racer`) sends the question to the brainstormer, together
+with the sweep list; that command's "Review #1 goes to the brainstormer" says how.
+
 ### The amendment
 
 If anything is routed `sweep` or approved from `ask`, amend the spec before planning the sweep.
@@ -1320,6 +1323,9 @@ and write the ledger line without `(v<N>)`.
 `must-fix` items are not listed — fixing a defect the branch caused does not change what the spec
 asked for. Each amendment line is also a `Ruling:` line, so it reaches your human partner in
 Phase 3. Append `Amendment <K>: written (v<N>)` once the PATCH succeeds.
+
+**A racer in a team** does not write the amendment: the brainstormer does, and the racer
+appends that line once it is told the number and version (`/pitcall:racer`, same section).
 
 ### The sweep laps
 
