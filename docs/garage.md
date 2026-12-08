@@ -238,7 +238,9 @@ Run `garage join` in a repo's checkout, for the repo `gh repo view` names there,
 `garage leave` (in a checkout, or with `--repo`) removes the repo from the config. A job already
 running for it finishes; nothing new is registered for it.
 
-`/pitcall:setup` ends by offering to run `garage join` when this machine has a garage config.
+`/pitcall:setup` offers to run `garage join` when this machine has a garage config.
+`/pitcall:garage` runs `garage init`, `join`, `leave` (as `exit`), `boost`, `unboost` and
+`status` from a session; `start` and `stop` are typed by hand.
 
 ## A repo's `runner` section
 

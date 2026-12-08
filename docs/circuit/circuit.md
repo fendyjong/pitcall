@@ -84,7 +84,8 @@ describes itself in its own config. (README.md)
 
 - `skills/`: the two skills, `brainstorming` (idea to approved spec) and `race` (approved
   spec to merged PR), each with its prompts and scripts.
-- `commands/`: the slash commands — setup, spec-review, circuit, and the three team roles.
+- `commands/`: the slash commands — setup, spec-review, circuit, garage,
+  and the three team roles.
 - `scripts/`: the stdlib CLIs a person or a skill runs (claims and filing, pit lane, team
   folder, circuit, garage front end).
 - `garage/`: the garage service, copied out of the plugin when started and run from there.
