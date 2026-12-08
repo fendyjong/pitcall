@@ -13,6 +13,8 @@ Claiming, blocking and filing issues, and the green-flag path. Read when work to
   versions, so a claim made before an upgrade is still recognised. (#58)
 - A claim is judged from claim comments, not labels: a label is absent when
   `status_labels.ongoing` is unset, and survives a claim going stale. (README.md)
+- An expired claim whose branch cannot be found is unmeasured, not stale: `enter` refuses it,
+  `--take` included, until the branch is visible or a person deletes the claim comment. (#26)
 - `enter --next` takes the lowest-numbered open issue nothing holds, so the oldest work
   surfaces rather than starving. It passes a stale claim over unless `--take` is given,
   because naming an issue yourself and letting a selector choose which abandoned claim to take
