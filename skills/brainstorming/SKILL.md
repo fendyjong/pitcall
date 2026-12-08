@@ -309,7 +309,7 @@ your path and complete them in order.
 
 **Architectural:**
 1. **Explore project context** — check files, docs, recent commits
-2. **Offer the visual companion just-in-time** — NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on approval its browser tab opens for you. If no visual question ever arises, never offer it. See the Visual Companion section below.
+2. **Offer a prototype just-in-time** — NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on a yes, draw it with pitcall:prototype. If no visual question ever arises, never offer it. See the Prototypes section below.
 3. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
 4. **Propose 2-3 approaches** — with trade-offs and your recommendation
 5. **Present design** — in sections scaled to their complexity, get user approval after each section
@@ -559,24 +559,27 @@ Wait for the user's response. If they request changes, make them and re-run the 
   implementation plan from the approved spec, then executes it
 - Do NOT invoke any other skill. The race is the next step.
 
-## Visual Companion
+## Prototypes
 
-A browser-based companion for showing mockups, diagrams, and visual options during brainstorming. Available as a tool — not a mode. Accepting the companion means it's available for questions that benefit from visual treatment; it does NOT mean every question goes through the browser.
+When a question is clearer shown than told, draw it with the skill `pitcall:prototype`:
+pages copied from starter templates, in the project's own look, opened in your human
+partner's browser. It is a tool, not a mode, and it is the one skill you invoke while
+brainstorming: it draws and returns here. Its pages are drawings, never the product's code,
+so the hard gate above does not cover them.
 
-**Offering the companion (just-in-time):** Do NOT offer it upfront. Wait until a question would genuinely be clearer shown than told — a real mockup / layout / diagram question, not merely a UI *topic*. The first time that happens, offer it then, as its own message:
-> "This next part might be easier if I show you — I can put together mockups, diagrams, and comparisons in a browser tab as we go. It's still new and can be token-intensive. Want me to? I'll open it for you."
+**Offer it just-in-time.** Do NOT offer it upfront. Wait until a question would genuinely
+be clearer shown than told — a real mockup, layout or diagram question, not merely a UI
+*topic*. The first time that happens, offer it then, as its own message:
+> "This next part might be easier if I show you — I can draw it as a page and open it in your browser. It costs more tokens than words. Want me to?"
 
-**This offer MUST be its own message.** Only the offer — no clarifying question, summary, or other content. Wait for the user's response. If they accept, start the server with `--open` so their browser opens to the first screen automatically. If they decline, continue text-only and don't offer again unless they raise it.
+**This offer MUST be its own message.** Only the offer — no clarifying question, summary,
+or other content. Wait for the answer. If they decline, continue in text and don't offer
+again unless they raise it. If they asked for a prototype themselves, there is nothing to
+offer: draw it.
 
-**Per-question decision:** Even after the user accepts, decide FOR EACH QUESTION whether to use the browser or the terminal. The test: **would the user understand this better by seeing it than reading it?**
+**Decide for each question** whether to draw or to ask in the terminal; the skill's "Draw
+or ask" is the test. A yes to the offer does not turn every question into a page.
 
-- **Use the browser** for content that IS visual — mockups, wireframes, layout comparisons, architecture diagrams, side-by-side visual designs
-- **Use the terminal** for content that is text — requirements questions, conceptual choices, tradeoff lists, A/B/C/D text options, scope decisions
-
-A question about a UI topic is not automatically a visual question. "What does personality mean in this context?" is a conceptual question — use the terminal. "Which wizard layout works better?" is a visual question — use the browser.
-
-If they agree to the companion, read the detailed guide before proceeding:
-`${CLAUDE_PLUGIN_ROOT}/skills/brainstorming/visual-companion.md`
-
-Its commands write the scripts folder as `<scripts>`. That folder is
-`${CLAUDE_PLUGIN_ROOT}/skills/brainstorming/scripts`.
+**When the work gets its branch** — the workspace step, a direct finish, or a team
+handover — keep the pages there as the skill's "Keeping them" says, and name them in the
+spec.

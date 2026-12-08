@@ -1,0 +1,41 @@
+/* This project's look. Written once; every page in this folder links it.
+   Change a value here and every page follows. Name a new component class here
+   when the same run of utility classes appears on a third element. */
+@layer theme, base, components, utilities;
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --brand: #2563eb;
+  --on-brand: #ffffff;
+  --danger: #dc2626;
+  --ok: #16a34a;
+  --radius: 0.5rem;
+  --font: ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer components {
+  body { background: var(--bg); color: var(--ink); font-family: var(--font); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; }
+  .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-weight: 500; cursor: pointer; }
+  .btn:hover { border-color: var(--muted); }
+  .btn:focus-visible, .field:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  .btn-danger { background: var(--danger); border-color: var(--danger); color: var(--on-brand); }
+  .field { display: block; width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .field[aria-invalid="true"] { border-color: var(--danger); }
+  .label { display: block; margin-bottom: 0.25rem; font-size: 0.875rem; font-weight: 500; }
+  .hint { font-size: 0.875rem; color: var(--muted); }
+  .hint-error { color: var(--danger); }
+  .badge { display: inline-block; padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--line); font-size: 0.75rem; font-weight: 500; }
+  .badge-ok { background: var(--ok); color: var(--on-brand); }
+  .nav-item { display: block; padding: 0.5rem 0.75rem; border-radius: var(--radius); color: var(--muted); }
+  .nav-item[aria-current="page"] { background: var(--bg); color: var(--ink); font-weight: 500; }
+  .table { width: 100%; border-collapse: collapse; }
+  .table th { text-align: left; font-size: 0.75rem; color: var(--muted); font-weight: 500; }
+  .table th, .table td { padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--line); }
+}
