@@ -66,12 +66,114 @@ def _result(fails: list[str], unknown: list[str]) -> Result:
     return Result(status, fails + unknown)
 
 
-def check_migrations(root: Path, base: str, mb: str, homes: list[str], pattern: str) -> Result:
-    return Result("OK", [])
+def _number(name: str, rx: re.Pattern) -> str | None:
+    """The migration number in a file name, or None when it is not a migration."""
+    m = rx.match(name)
+    return m.group(0) if m and m.group(0) else None
+
+
+def _key(n: str) -> tuple:
+    """Equal keys claim one number: equal text, or all digits and equal as integers."""
+    return ("int", int(n)) if n.isascii() and n.isdigit() else ("text", n)
+
+
+def _highest(numbers) -> str | None:
+    """The highest all-digit number; order exists only between those."""
+    digits = [n for n in numbers if _key(n)[0] == "int"]
+    return max(digits, key=int) if digits else None
+
+
+def _home_numbers(root: Path, tree: str, home: str, rx: re.Pattern) -> dict[str, str]:
+    """{path: number} for the migrations directly in `home` at `tree`."""
+    found = {}
+    for path in _paths(root, "ls-tree", "--name-only", "-z", tree, f"{home}/"):
+        n = _number(posixpath.basename(path), rx)
+        if n is not None:
+            found[path] = n
+    return found
 
 
 def high_water(root: Path, home: str, path: str, mb: str, pattern: str):
-    return None, mb
+    """(highest all-digit number in `home` when `path` was added, or None; the add-commit).
+
+    Raises NoVerdict when the commit before the add-commit is not in this clone.
+    """
+    rx = re.compile(pattern)
+    sha = _out(root, "log", "--no-renames", "--diff-filter=A", "--format=%H", "-1",
+               f"{mb}..HEAD", "--", path)
+    if not sha:
+        # The file arrived in a merge commit's own changes.
+        return _highest(_home_numbers(root, mb, home, rx).values()), mb
+    header = _out(root, "cat-file", "commit", sha).split("\n\n", 1)[0]
+    parents = [line[len("parent "):] for line in header.splitlines() if line.startswith("parent ")]
+    if not parents:
+        return None, sha  # a true first commit: nothing existed
+    try:
+        numbers = _home_numbers(root, parents[0], home, rx)
+    except NoVerdict:
+        raise NoVerdict(
+            f"{path}: the commit before {sha[:8]} is not in this clone (a shallow clone), "
+            f"so the number cannot be checked. Run where the history is complete.") from None
+    return _highest(numbers.values()), sha
+
+
+def check_migrations(root: Path, base: str, mb: str, homes: list[str], pattern: str) -> Result:
+    rx = re.compile(pattern)
+    fails, unknown = [], []
+    try:
+        added = _paths(root, "diff", "--name-only", "--no-renames", "-z",
+                       "--diff-filter=A", mb, "HEAD")
+    except NoVerdict as exc:
+        return Result("NO VERDICT", [str(exc)])
+    for home in homes:
+        try:
+            taken = _home_numbers(root, base, home, rx)
+        except NoVerdict as exc:
+            unknown.append(str(exc))
+            continue
+        top = _highest(taken.values())
+        by_key = {}
+        for path, n in taken.items():
+            by_key.setdefault(_key(n), path)
+
+        def above(n: str) -> str:
+            return f" Give it a number above {top}." if top and _key(n)[0] == "int" else ""
+
+        mine = {p: _number(posixpath.basename(p), rx) for p in added
+                if posixpath.dirname(p) == home and p not in taken}
+        mine = {p: n for p, n in mine.items() if n is not None}
+
+        left = {}
+        for path, n in mine.items():  # rule 1: reuse
+            if _key(n) in by_key:
+                fails.append(f"{path} reuses migration number {n}, already taken on {base} "
+                             f"by {by_key[_key(n)]}.{above(n)}")
+            else:
+                left[path] = n
+
+        groups = {}
+        for path, n in left.items():  # rule 3: same change
+            groups.setdefault(_key(n), []).append(path)
+        for paths in groups.values():
+            if len(paths) > 1:
+                fails.append(f"{', '.join(paths)} all claim {left[paths[0]]} in this change.")
+
+        for paths in groups.values():  # rule 2: undercut
+            if len(paths) > 1:
+                continue
+            path = paths[0]
+            n = left[path]
+            if _key(n)[0] != "int":
+                continue
+            try:
+                high, sha = high_water(root, home, path, mb, pattern)
+            except NoVerdict as exc:
+                unknown.append(str(exc))
+                continue
+            if high is not None and int(n) <= int(high):
+                fails.append(f"{path} claims {n}, at or below {high}, which was already in "
+                             f"{home} when {sha[:8]} added it.{above(n)}")
+    return _result(fails, unknown)
 
 
 def default_fetch(subdir: Path, args: list[str], timeout: int) -> None:
