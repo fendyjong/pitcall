@@ -66,6 +66,14 @@ claude --plugin-dir ./pitcall
 
 That loads the checkout for one session only.
 
+### Upgrading to 0.22.1
+
+In a team, a racer no longer repairs everything its first whole-branch review finds. It fixes
+what its branch broke; what it would sweep or ask now waits for the brainstormer's answer, and
+the brainstormer writes any amendment to the spec. Restart the director, the brainstormer and
+every racer together after updating (`/clear`, then the role command), so all of them follow
+the same rule. A race outside a team is unchanged.
+
 ### Upgrading to 0.22.0
 
 The visual companion is gone: its local server, its click-to-answer channel and its guide.

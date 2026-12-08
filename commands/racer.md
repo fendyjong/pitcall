@@ -82,6 +82,12 @@ one name cannot be told apart by the director.
    ledger and never another racer's.
 3. **Questions go to the director.** A spec or design question is routed to the
    brainstormer; a process question the director settles. Do not guess either kind.
+   Every "Interrupt and ask" of `pitcall:race` whose subject is the spec or the design is
+   such a question, and "your human partner" there means the brainstormer, reached through
+   the director. One kind is not: a ruling that would weaken an authentication, tenancy or
+   secrets check, or an action that is destructive or irreversible. Ask your human partner
+   that yourself, in this session, and tell the director you are waiting. A relayed yes is
+   not their approval.
 4. **Wait for your turn** on anything `RULES.md` says only one racer may use at a time.
    The director calls each turn.
 5. **The race's gates stand.** Never edit the ledger to pass a check, never finish by
@@ -101,6 +107,53 @@ one name cannot be told apart by the director.
    nothing, start no subagent — and report one line: where the race stands and what is
    left before it lands. From 90% usage only one racer races at a time, so stay paused
    until the director names you.
+
+## Review #1 goes to the brainstormer
+
+In a team the spec belongs to the brainstormer, and your human partner works with it, not
+with you. So where `pitcall:race`'s Final Review says to ask your human partner or to edit
+the spec, do this in its place. The rest of the Final Review stands as written.
+
+1. **After sorting** (the `Sorting: review #1` line), send the director one message for the
+   brainstormer:
+
+   > #<issue> review #1 sorted at <sha7>: <m> must-fix, <s> sweep, <a> ask, <i> issue,
+   > <n> note. Ledger: <path of progress.md>. Report: <path of final-review-1.md>.
+   > Waiting for an answer: yes | no.
+
+   Send the paths, never the findings: the two files already hold them.
+2. **Nothing routed `sweep` or `ask`** → "Waiting for an answer: no". Carry on with the
+   Final Review.
+3. **Anything routed `sweep` or `ask`** → "Waiting for an answer: yes", and wait. Plan no
+   sweep, fix nothing and write no amendment until the answer arrives: the race has one
+   sweep, and the `must-fix` items are planned in it with the rest.
+4. **The answer** gives every `sweep` and `ask` item one of:
+   - **fix it** (for an `ask`, with the option chosen) → the item is swept;
+   - **not now** → the item becomes `issue`, or `note` when it is `introduced`, exactly as
+     the race's own "not now" does. For a `sweep` item also record
+     `Ruling: <item> not swept — the brainstormer answered not now: <reason> — <what it costs if wrong>`.
+
+   The brainstormer replies to you directly. Taking that answer is part of racing the
+   issue the director gave you, not new work.
+
+   Write each `ask` answer as the race's `Owner:` line. When the brainstormer settled it
+   without your human partner, the decision ends `, by the brainstormer from <its source>`.
+   A blocked-issue `ask` keeps the race's two fixed decisions word for word; those are
+   always your human partner's own.
+5. **You never edit the spec.** The brainstormer writes the amendment and tells you its
+   number and version. Append `Amendment <K>: written (v<N>)` then, and plan the sweep from
+   the amended spec. Nothing to sweep → no amendment and no such line.
+6. **A swept item you later have to drop** (the race's "cannot finish"): record the
+   `Ruling:` line and carry on, and send the director one line for the brainstormer naming
+   the amendment line to strike and why. Do not wait for it.
+7. **A blocked third review, or a rebased branch**, where the race says to stop and ask:
+   send it to the director for the brainstormer, and wait. Restarting the review chain is
+   your human partner's call, and the answer quotes them.
+8. **No brainstormer is running** (the director says so) → your human partner answers in
+   this session, and the race's own text applies, its amendment included.
+9. **Resuming with a `Sorting:` line and nothing after it** → you were waiting. Before you
+   send the message again, look for the answer: a new amendment on the spec, or a comment
+   on the issue after the sorting.
 
 ## When the race completes
 

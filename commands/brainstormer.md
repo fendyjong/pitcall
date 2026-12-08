@@ -149,16 +149,55 @@ settled under delegation.
    partner, or you under delegation), the worktree and branch, what it depends on, and
    anything the racer must know, including what `RULES.md` asks for.
 4. From then on the director manages it: which racer takes it, when and alongside what.
-   You do not assign it, plan its parallel work or follow its race. Go back to
-   brainstorming with your human partner.
+   You do not assign it, plan its parallel work or follow its race; you answer its review #1
+   when the racer sends it ("A racer's review #1", below). Go back to brainstorming with your
+   human partner.
 
 ## While specs are being raced
 
 - A racer's spec or design question reaches you through the director. Settle it from the
   approved spec and post a plain clarification comment on the issue. If the spec does not
-  settle it, ask your human partner. Do not bump an approved spec's version on your own.
+  settle it, ask your human partner. Do not bump an approved spec's version on your own;
+  the one exception is a race's amendment, below.
 - Every follow-up becomes an issue: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/file.py`.
   Send its number to the director once the command has printed it, never before.
+
+### A racer's review #1
+
+After its first whole-branch review a racer sends you, through the director, its counts by
+route and the paths of its ledger and its review report. Read the `Route:` lines in the
+ledger, and the report only for the items you have to answer.
+
+- **"Waiting for an answer: no"** → nothing to answer. Keep the counts for your next
+  briefing.
+- **"Waiting for an answer: yes"** → the racer is stopped until you answer, so this comes
+  before other work. Give every `sweep` and `ask` item one answer:
+  - **fix it**, and for an `ask` the option chosen;
+  - **not now**: it leaves the race as an issue or a note.
+- **Answer it yourself**, unless `RULES.md` narrows or withdraws your delegation, when the
+  answer already comes from the project description, the circuit or a spec your human
+  partner approved: a fix that restores what one of those
+  says, or mends a defect without changing anything one of them decided. Name the source.
+- **Bring it to your human partner** when it would change or add to what was decided, when
+  it is a design fork none of those settles, and always for a blocked-issue `ask`. Quote
+  their words in the answer.
+- **Answer "not now"** when the fix belongs to another open issue, or touches files of a
+  spec that is being raced. The director knows which those are.
+- **Write the amendment yourself**, in the form `pitcall:race` gives under "The amendment"
+  (on a green-flag issue, as its own comment), with two differences. The line under the
+  heading reads `_Written by the brainstormer from the racer's review #1._`, and each item
+  ends `decided by: brainstormer, from <source>` or `decided by: owner, YYYY-MM-DD`. It
+  bumps the version and leaves the status, as the race says. Nothing to fix → no amendment.
+- **Reply to the racer directly, and send the director one line.** The reply gives each
+  item's answer and the amendment's number and version. Post the answers the amendment
+  does not hold (each "not now", each `ask` decision) as a plain comment on the issue, so
+  they outlast both sessions.
+- **A racer may later name an amendment line it had to drop.** Strike it through with the
+  reason and bump the version.
+- **A blocked third review, or a rebased branch**, goes to your human partner. Whether the
+  review chain restarts is theirs to decide and is never settled under delegation.
+- **In your next briefing**, for each race: its counts, every item you answered yourself
+  with its source, and what the findings say about the spec you wrote.
 
 ## Budget and handover
 
@@ -172,6 +211,7 @@ It holds:
 
 - how your human partner wants to be worked with;
 - what is waiting for them;
+- every racer waiting for a review #1 answer: the issue, the racer and the two paths;
 - what was approved: issue, spec comment, version, by whom (your human partner, or you
   under delegation), notes;
 - where each unfinished piece stands, and its next step;
