@@ -101,7 +101,6 @@ Your human partner reads the usage meter and tells you the number, so ask at eve
 completed race and every briefing. These are the defaults; `RULES.md` may set others.
 
 - **Below 90%:** racers race in parallel.
-- **Below 90%:** racers race in parallel.
 - **At 90%:** pause every racer at a safe point (finish the current task, commit, push
   nothing, start no subagent). From then on exactly **one race runs at a time**, and
   racing continues until the meter reaches 99–100%: budget left idle between 90% and 99%
