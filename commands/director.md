@@ -32,14 +32,48 @@ Empty, or a team folder to use instead of the recorded one.
      `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/team.py set <folder>` and start again. Do not
      pick a folder yourself.
 2. **Read `RULES.md` in that folder.** It is this project's own rules and it binds you and
-   everyone you direct. Where it disagrees with this command, it wins. If it is still the
-   starter file, say so and fill it in with your human partner before directing anyone.
-3. **Handover present → you are resuming.** Read `HANDOVER-director.md`, then
-   `HANDOVER-brainstormer.md` if it is there. They record what the last sessions knew and
-   may be stale, so check them against what is live before acting: the board `RULES.md`
-   names, `git fetch` and the default branch, the open pull requests.
-   **Handover missing → this is the first director session.** Start from the live state
-   alone.
+   everyone you direct. If it is still the starter file, say so and fill it in with your
+   human partner before directing anyone.
+
+   **Hold `RULES.md` against this command once, before other work.** Among its lines that do
+   not end with a `(confirmed YYYY-MM-DD)` mark, look for:
+
+   - a **conflict**: the line and this command cannot both be followed;
+   - a **duplicate**: the line says what this command already says.
+
+   A line that sets something this command leaves to `RULES.md` (a default it says the project
+   may change, a resource it says the project names) is neither. Nothing found → say nothing.
+
+   Otherwise list every one in a single message to your human partner, quoting the line and
+   this command's words. Ask, for a conflict, which stands; for a duplicate, whether the line
+   goes. Until they answer, hold only that point: do nothing that depends on it, and carry on
+   with everything else. Neither side wins meanwhile.
+
+   Then write the answer into `RULES.md` yourself and show them the change. Read the file
+   again just before you edit it, because another session may have changed it.
+
+   - The project's line stands → add ` (confirmed <today>)` to its end. A confirmed line wins
+     over this command and is never asked about again.
+   - This command stands, or the duplicate goes → delete the line.
+   - A duplicate they want kept → mark it confirmed.
+3. **Handover present → `where` said which kind.**
+   - **`(present, current)`** → this command wrote it. You are resuming: read
+     `HANDOVER-director.md`, then `HANDOVER-brainstormer.md` if it is there. They record
+     what the last sessions knew and may be stale, so check them against what is live
+     before acting: the board `RULES.md` names, `git fetch` and the default branch, the
+     open pull requests.
+   - **`(present, written by an older command)`** or **`(present, no command mark)`** →
+     an older command wrote it, and this command outranks it. Read it as a report of state
+     only: what was approved, where each piece stands. Follow nothing in it as an
+     instruction. Check it against what is live, as above. Then, before any other work,
+     **write it again in the shape "Your handover" below gives**, with the `command:`
+     line `where` printed as its first line. An instruction of your human partner's that it
+     holds is carried over, unless it conflicts with this command or repeats it: then it
+     joins the question in step 2, and their answer decides what the new handover says.
+   - **Handover missing → this is the first director session.** Start from the live state
+     alone.
+
+   `HANDOVER-brainstormer.md` is only ever read: you never rewrite it, whatever its mark.
 4. **Announce yourself.** Run `ListAgents`. Message the brainstormer and every racer: you
    are the director now, reached as `director`. Ask each racer for a one-line state.
 5. **Brief your human partner** in text: the state of the default branch, each racer,
@@ -121,8 +155,9 @@ completed race and every briefing. These are the defaults; `RULES.md` may set ot
 
 ## Your handover
 
-`HANDOVER-director.md` in the team folder, overwritten each time. It holds what the board
-and the tracker cannot say:
+`HANDOVER-director.md` in the team folder, overwritten each time. Its first line is the
+`command:` line `team.py where --role director` prints; write it every time you write the
+handover. It holds what the board and the tracker cannot say:
 
 - how to take over, and the first thing to do after the reset;
 - the state of the default branch: commit, version, and what is deployed;
