@@ -392,3 +392,10 @@ def test_no_usable_reference_exits_2_with_the_quoting_hint(tmp_path, capsys, arg
     assert status == 2
     assert capsys.readouterr().err == USAGE
     assert lines == []
+
+
+def test_the_config_reference_names_every_verb_that_reads_circuit_dir():
+    """`docs/configuration.md` is the one description of the config surface (#127)."""
+    row = next(line for line in (ROOT / "docs" / "configuration.md").read_text().splitlines()
+               if line.startswith("| `circuit_dir` |"))
+    assert "`scripts/circuit.py` (`where`, `init`, `check`, `cites`)" in row
