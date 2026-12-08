@@ -253,11 +253,12 @@ which the fenced block can name instead — a script in the project the check ru
 `./tools/check-widget.sh`, not one from this plugin. The check is also bounded to **300 seconds**;
 a check that outruns that is a refusal, because an unmeasured check is never a passed one.
 
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/green_flag.py <issue>` runs that command and reads
-the result both ways. It **fails as recorded** → the classification is verified and the work
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/green_flag.py <issue>` runs that command and reads the
+result both ways. It **fails as recorded** → the classification is verified and the work
 proceeds. It **passes** → the issue is already resolved, and it is closed as completed with the
 command's output as evidence. It **fails differently**, or the backticked fragment is missing →
-the run refuses, and the issue takes the ordinary path with a human.
+the run refuses, and the issue takes the ordinary path with a human. The evidence is what the
+check printed on stdout, or on stderr when it printed nothing on stdout.
 
 The three outcomes are told apart by exit status, not by reading the prose: **0** proceed, **3**
 closed (printing `green-flag: closed`), **1** refused with the reason on stderr. Close is a

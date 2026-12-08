@@ -239,6 +239,38 @@ def test_run_check_runs_without_a_shell():
     assert output.strip() == "a; echo b"
 
 
+_BOTH_STREAMS = ("python3 -c \"import sys; print('out'); "
+                 "print('err', file=sys.stderr); sys.exit({code})\"")
+
+
+def test_run_check_shows_only_stdout_for_a_passing_check():
+    returncode, output = green_flag.run_check(_BOTH_STREAMS.format(code=0))
+    assert returncode == 0
+    assert "out" in output
+    assert "err" not in output
+
+
+def test_run_check_falls_back_to_stderr_when_a_passing_check_printed_no_stdout():
+    returncode, output = green_flag.run_check(
+        "python3 -c \"import sys; print('err', file=sys.stderr)\"")
+    assert returncode == 0
+    assert "err" in output
+
+
+def test_run_check_shows_both_streams_for_a_failing_check():
+    returncode, output = green_flag.run_check(_BOTH_STREAMS.format(code=1))
+    assert returncode != 0
+    assert "out" in output and "err" in output
+    assert output.index("out") < output.index("err")
+
+
+def test_run_check_treats_whitespace_only_stdout_as_empty():
+    returncode, output = green_flag.run_check(
+        "python3 -c \"import sys; print('  '); print('err', file=sys.stderr)\"")
+    assert returncode == 0
+    assert output.strip() == "err"
+
+
 @pytest.mark.parametrize("command", [
     "pytest -q 2>&1 | grep -q FAILED",
     "pytest -q > out.txt",

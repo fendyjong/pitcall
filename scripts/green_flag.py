@@ -290,7 +290,13 @@ def issue_state(issue, repo):
 
 
 def run_check(command, cwd=None):
-    """`(returncode, combined output)` for `command`, or a TrackerError.
+    """`(returncode, output)` for `command`, or a TrackerError.
+
+    `output` is the evidence: a failing check (non-zero status) gives stdout
+    followed by stderr, since failure text usually arrives on stderr and the
+    fragment match needs both. A passing check gives stdout alone, or stderr
+    alone when stdout is empty or whitespace only (`python3 -m unittest` prints
+    its whole result on stderr). (#85)
 
     Split with `shlex` and run WITHOUT a shell. The body is attacker-adjacent
     text in a public repository -- the label and the author gate are what keep a
@@ -342,7 +348,10 @@ def run_check(command, cwd=None):
             f"the check did not finish within {TIMEOUT_SECONDS}s. An unmeasured "
             f"check is never a passed one, so this refuses."
         ) from exc
-    return (completed.returncode, (completed.stdout or "") + (completed.stderr or ""))
+    stdout, stderr = completed.stdout or "", completed.stderr or ""
+    if completed.returncode != 0:
+        return (completed.returncode, stdout + stderr)
+    return (0, stdout if stdout.strip() else stderr)
 
 
 def main(argv=None):
