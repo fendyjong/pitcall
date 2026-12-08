@@ -41,6 +41,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from _git_paths import git_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,9 +51,7 @@ WRONG_HOME = ".claude" + "/worktrees"
 
 
 def tracked_files():
-    out = subprocess.run(["git", "ls-files"], cwd=ROOT,
-                         capture_output=True, text=True, check=True)
-    return [f for f in out.stdout.split("\n") if f]
+    return git_paths(ROOT, "ls-files")
 
 
 def blob_text(rel):

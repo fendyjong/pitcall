@@ -36,6 +36,7 @@ string, and "I could not read this" must never collapse into "this file is clean
 import re
 import subprocess
 from pathlib import Path
+from _git_paths import git_paths
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -45,10 +46,7 @@ RELATIVE = re.compile(r"(\.\./[^\s'\"`)]*)")
 
 
 def _tracked_skill_scripts():
-    out = subprocess.run(
-        ["git", "ls-files", "skills/*/scripts/*"],
-        cwd=ROOT, capture_output=True, text=True, check=True,
-    ).stdout.split()
+    out = git_paths(ROOT, "ls-files", "skills/*/scripts/*")
     return [p for p in out if not p.endswith(".md")]
 
 
