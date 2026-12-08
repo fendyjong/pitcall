@@ -277,6 +277,7 @@ case "$*" in
   "stop --timeout"*) exit "${FAKE_STOP_FAILS:-0}" ;;
   "exec "*" -- test -f /opt/pitcall-garage/installed") exit "${FAKE_NOT_INSTALLED:-0}" ;;
   "exec "*" -- timeout 10 bash -c "*) exit "${FAKE_OFFLINE:-0}" ;;
+  "update "*) for last; do :; done; echo "$last" ;;
 esac
 cat >> "$FAKE_STDIN"
 """

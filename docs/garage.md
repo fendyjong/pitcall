@@ -124,9 +124,9 @@ names both.
 
 The service re-reads this file when it changes, so joining needs no restart. A change it cannot
 read, such as a typo in the JSON, is not applied: the service carries on with the last config it
-read, and `garage status` shows the error. `repos`, `limits`, `boosted` and the three timing keys apply at once; a change
-to `runners`, `recipe` or `token_file`, or a new token in the token file, applies at the next
-`garage start`.
+read, and `garage status` shows the error. `repos`, `limits`, `boosted` and the three timing keys
+apply at once; a change to `runners`, `recipe` or `token_file`, or a new token in the token file,
+applies at the next `garage start`.
 
 `garage start` installs the service's code to `~/.local/share/pitcall/garage/` (honouring
 `$XDG_DATA_HOME`), and the service writes its state to `~/.local/state/pitcall/garage.json`
@@ -136,9 +136,9 @@ the service manager too (`systemctl --user set-environment`, `launchctl setenv`)
 
 ## 3. Pick a recipe
 
-pitcall does not handle containers itself. A **recipe** is four shell commands it calls, and an optional fifth; each is
-run with `/bin/sh -c`, as your own user. Every command gets `PITCALL_RUNNER` (`r1` …), and
-`PITCALL_REPO` (`owner/name`) whenever it acts for a repo.
+pitcall does not handle containers itself. A **recipe** is four shell commands it calls, and an
+optional fifth; each is run with `/bin/sh -c`, as your own user. Every command gets `PITCALL_RUNNER`
+(`r1` …), and `PITCALL_REPO` (`owner/name`) whenever it acts for a repo.
 
 | Command | When | Must |
 | --- | --- | --- |
@@ -149,10 +149,10 @@ run with `/bin/sh -c`, as your own user. Every command gets `PITCALL_RUNNER` (`r
 | `stop` | after the idle timeout, and on `garage stop` | Stop the container and keep its disk, so caches survive. |
 | `limits` | after every `start`, and when the limits in force change | Set the runner's container to `PITCALL_CPU` CPUs and `PITCALL_MEMORY` of memory, running or stopped, without restarting it. Optional: without it the garage sets no limits and `boost` is refused. |
 
-`exec` is called with its mode as an argument: `<exec> setup` or `<exec> job`. Each command gets up to
-3600 seconds before it counts as failed, so a hung `apt-get` cannot hold a runner forever. `limits` gets 60 seconds. Every
-command must be idempotent: the service calls them again after a crash without knowing how far the last call
-got.
+`exec` is called with its mode as an argument: `<exec> setup` or `<exec> job`. Each command gets up
+to 3600 seconds before it counts as failed, so a hung `apt-get` cannot hold a runner forever.
+`limits` gets 60 seconds. Every command must be idempotent: the service calls them again after a
+crash without knowing how far the last call got.
 
 The JIT config reaches the runner in the variable `ACTIONS_RUNNER_INPUT_JITCONFIG`. The runner reads
 it like its `--jitconfig` argument and removes it from its environment once read, so job steps never
@@ -317,7 +317,11 @@ every loop, and shows:
 - **the service:** running, stopped or not installed, and whether the installed code matches this
   plugin's version;
 - **the token:** its file, the permission check, and the days left before it expires;
-- **the limits:** shown only when the config has limits in force: the values (boosted, with the normal ones beside them, or normal), and whether the service has applied them, will apply them when it starts, cannot apply them until `garage start`, or has not yet read a change. A runner whose last application failed shows `limits not applied:` and the error; a runner still holding other limits than those in force shows `still at` and its values.
+- **the limits:** shown only when the config has limits in force: the values (boosted, with the
+  normal ones beside them, or normal), and whether the service has applied them, will apply them
+  when it starts, cannot apply them until `garage start`, or has not yet read a change. A runner
+  whose last application failed shows `limits not applied:` and the error; a runner still holding
+  other limits than those in force shows `still at` and its values.
 - **each runner:** stopped, idle, starting, setup, waiting for pickup, busy (with its repo and job),
   cleaning, or broken (with its last error and when it is retried);
 - **each repo:** ok, blocked (and why), setup failing, or config invalid; its queued matching jobs;
@@ -386,7 +390,13 @@ the rest:
 10. Kill the service with `kill -9`, and reboot once. The service comes back, and stale
     registrations are deleted.
 11. `chmod 644` the token file. `garage start` refuses and says why.
-12. Set `limits` with a `boost`, run `garage start`, and run a job: inside the container the CPU count and the memory limit are the normal ones (`nproc`, `/sys/fs/cgroup/memory.max`). Run `garage boost` during a second, longer job: within one poll the job's container shows the boosted values and the job keeps running.
-13. Run `garage unboost` while that job runs: the busy runner keeps the boosted values and `garage status` says so; a free running runner drops at once; the busy one drops after its job ends. Do this once with each recipe: the Docker recipe's `--memory-swap -1` on a running container is verified only here.
+12. Set `limits` with a `boost`, run `garage start`, and run a job: inside the container the CPU
+   count and the memory limit are the normal ones (`nproc`, `/sys/fs/cgroup/memory.max`). Run
+   `garage boost` during a second, longer job: within one poll the job's container shows the boosted
+   values and the job keeps running.
+13. Run `garage unboost` while that job runs: the busy runner keeps the boosted values and
+   `garage status` says so; a free running runner drops at once; the busy one drops after
+   its job ends. Do this once with each recipe: the Docker recipe's `--memory-swap -1` on a running
+   container is verified only here.
 
 Repeat steps 1, 3 and 10 on macOS where one is available.

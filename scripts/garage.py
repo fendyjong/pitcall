@@ -295,7 +295,7 @@ def cmd_unboost(ctx, cfg, config_path):
         print("garage: not boosted; nothing changed.")
         return 0
     try:
-        garage_config.update_machine_config(config_path, lambda raw: raw.pop("boosted"))
+        garage_config.update_machine_config(config_path, lambda raw: raw.pop("boosted", None))
     except (garage_config.ConfigError, OSError, ValueError) as exc:
         return fail(str(exc))
     if "limits" not in cfg:

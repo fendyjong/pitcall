@@ -694,7 +694,6 @@ def test_the_help_names_init_with_its_spec_line(home, capsys, monkeypatch):
                      capsys.readouterr().out, re.M)
 
 
-
 LIMITS = {"cpu": 4, "memory": "8GiB", "boost": {"cpu": 10, "memory": "12GiB"}}
 RECIPE5 = {"start": "true", "stop": "true", "exec": "true", "cleanup": "true", "limits": "true"}
 
@@ -840,6 +839,22 @@ def test_unboost_without_normal_limits_says_none_are_in_force(home, capsys):
     assert capsys.readouterr().out == (
         "garage: not boosted any more. No limits are in force: existing containers keep the "
         "limits they have.\n")
+
+
+def test_unboost_that_loses_a_race_to_another_unboost_ends_cleanly(home, monkeypatch):
+    env, token = home
+    path = write_limits_config(env, token, limits=LIMITS, boosted={"cpu": 10, "memory": "12GiB"})
+    real = cli.garage_config.update_machine_config
+
+    def racing(config_path, mutate):  # another unboost lands between the load and the rewrite
+        raw = json.loads(Path(config_path).read_text())
+        raw.pop("boosted")
+        Path(config_path).write_text(json.dumps(raw))
+        return real(config_path, mutate)
+
+    monkeypatch.setattr(cli.garage_config, "update_machine_config", racing)
+    assert garage(env, "unboost") == 0
+    assert "boosted" not in json.loads(path.read_text())
 
 
 @pytest.mark.parametrize("active, keys, state, line", [

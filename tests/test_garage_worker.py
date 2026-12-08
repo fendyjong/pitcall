@@ -693,6 +693,27 @@ def test_the_loop_lowers_an_idle_runner_and_leaves_a_busy_one(world):
     assert busy.limits == applied
 
 
+def test_a_memory_only_lowering_waits_on_a_busy_runner_and_reaches_an_idle_one(world):
+    worker, _ = world.make(limits=Force({"cpu": 4, "memory": "8GiB", "boosted": False}))
+    applied = {"cpu": 4, "memory": "12GiB"}
+    busy = garage_worker.Slot("r1", state="busy", container_running=True,
+                              limits=dict(applied), limits_tried=dict(applied))
+    idle = garage_worker.Slot("r2", state="idle", container_running=True,
+                              limits=dict(applied), limits_tried=dict(applied))
+    worker.sync_limits(busy)
+    worker.sync_limits(idle)
+    assert [r for r, _ in limit_calls(world.events)] == ["r2"]
+
+
+def test_the_same_memory_in_other_units_is_not_a_lowering(world):
+    worker, _ = world.make(limits=Force({"cpu": 4, "memory": "8192MiB", "boosted": False}))
+    busy = garage_worker.Slot("r1", state="busy", container_running=True,
+                              limits={"cpu": 4, "memory": "8GiB"},
+                              limits_tried={"cpu": 4, "memory": "8GiB"})
+    worker.sync_limits(busy)
+    assert limit_calls(world.events) == [("r1", {"PITCALL_CPU": "4", "PITCALL_MEMORY": "8192MiB"})]
+
+
 def test_unknown_limits_on_a_running_runner_count_as_a_lowering(world):
     worker, _ = world.make(limits=Force(BOOST))
     busy = garage_worker.Slot("r1", state="busy", container_running=True)

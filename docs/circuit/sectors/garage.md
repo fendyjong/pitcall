@@ -74,9 +74,9 @@ joins it. Read when work touches `garage/`, `scripts/garage.py` or `docs/garage.
 
 ## How it is built
 
-- `scripts/garage.py` is the front end (`init|start|stop|status|join|leave|boost|unboost`); everything the
-  service runs is under `garage/`, which `garage start` copies out. Docker and LXD example
-  recipes ship in `garage/recipes/`.
+- `scripts/garage.py` is the front end (`init|start|stop|status|join|leave|boost|unboost`);
+  everything the service runs is under `garage/`, which `garage start` copies out. Docker and LXD
+  example recipes ship in `garage/recipes/`.
 - Machine config `~/.config/pitcall/garage.json`, installed code
   `~/.local/share/pitcall/garage/`, state `~/.local/state/pitcall/garage.json`, each honouring
   its `XDG_*` variable as the service manager sees it. (docs/garage.md)
