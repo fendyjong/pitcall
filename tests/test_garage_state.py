@@ -121,3 +121,35 @@ def test_the_expiry_warning_says_a_new_token_needs_a_garage_start():
     out = render_status("running", "t", state(token_expiration="2026-11-20 12:00:00 UTC"), NOW)
     assert ("WARNING: the garage token expires in 6 days: create a new one, put it in the token "
             "file, then run garage start") in out.splitlines()
+
+
+def test_the_limits_line_comes_after_the_token_lines():
+    text = render_status("running", "/t", state(token_expiration="2026-11-16 12:00:00 UTC"), NOW,
+                         limits="limits: 4 CPU, 8GiB")
+    lines = text.splitlines()
+    assert lines[1].startswith("token:") and lines[2].startswith("WARNING:")
+    assert lines[3] == "limits: 4 CPU, 8GiB"
+
+
+def test_no_limits_line_without_one():
+    assert "limits:" not in render_status("running", "/t", state(), NOW)
+
+
+def test_a_runner_shows_a_failed_application_and_stale_limits():
+    runners = {"r1": {"state": "idle", "limits": {"cpu": 10, "memory": "12GiB"},
+                      "limits_error": None},
+               "r2": {"state": "idle", "limits": None, "limits_error": "lxc: no such container"},
+               "r3": {"state": "idle", "limits": {"cpu": 4, "memory": "8192MiB"},
+                      "limits_error": None}}
+    text = render_status("running", "/t", state(
+        runners=runners, limits={"cpu": 4, "memory": "8GiB", "boosted": False}), NOW)
+    assert "r1: idle — still at 10 CPU, 12GiB" in text.splitlines()
+    assert "r2: idle — limits not applied: lxc: no such container" in text.splitlines()
+    assert "r3: idle" in text.splitlines()  # 8192MiB is 8GiB
+
+
+def test_a_state_file_from_before_limits_renders_as_before():
+    old = state()  # no limits keys anywhere
+    lines = render_status("running", "/t", old, NOW).splitlines()
+    assert "r1: busy octo/app build" in lines
+    assert not any("limits" in line or "still at" in line for line in lines)
