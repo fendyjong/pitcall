@@ -20,6 +20,7 @@
   "regenerated_paths": [],
   "migration_homes": [],
   "migration_number_pattern": null,
+  "never_commit_paths": [],
   "refresh_commands": [],
   "outbound_allowlist": []
 }
