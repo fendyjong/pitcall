@@ -4,9 +4,11 @@
 Comment before branch is load-bearing. Branch-first with a failed comment leaves
 an active-looking branch and no claim record -- the state `workflow.md` calls
 "looks active forever", which nothing later can tell from real work.
-Comment-first fails the other way: a claim comment with no branch, which the
-staleness rule reads as stale within `claim_expiry_hours` and reclaims cleanly.
-Prefer the failure mode that expires on its own.
+Comment-first fails the other way: a claim comment with no branch. Once it
+passes `claim_expiry_hours` that claim reads unmeasured, not stale -- a branch
+this clone cannot see may still exist -- so `enter` refuses it, `--take`
+included, until the branch is visible or a person deletes the claim comment
+(#26). Prefer the failure a person can see and clear.
 """
 
 from __future__ import annotations
@@ -119,9 +121,10 @@ def select_next(candidates, judge, take=False):
     """The first claimable issue and the ones passed over, or `(None, skipped)`.
 
     `candidates` is `(number, title)` in FIFO order; `judge(number)` returns
-    `"free"`, `"live"`, `"stale"`, `"unmeasured"`, `"branch"` or `"blocked"`; only `"free"`, and
-    `"stale"` under `take`, is ever picked. Pure given the judge, so the policy is
-    provable without a network -- every judgement is an API call.
+    `"free"`, `"live"`, `"stale"`, `"unmeasured"`, `"branch"` or `"blocked"`;
+    only `"free"`, and `"stale"` under `take`, is ever picked. Pure given the
+    judge, so the policy is provable without a network -- every judgement is an
+    API call.
 
     **The walk is lazy on purpose.** It stops at the first claimable issue, so
     the common case costs one judgement rather than one per open issue.
