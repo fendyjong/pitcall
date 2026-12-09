@@ -1,7 +1,7 @@
 ---
 description: Final pass on a spec/plan/design doc — find ambiguities, redundancies, inconsistencies, gaps and clarity problems, then fix them in place so the spec ships clean
 argument-hint: [path to spec | branch | PR# | blank = most recent spec touched] [--review-only]
-allowed-tools: Read, Edit, Write, Grep, Glob, AskUserQuestion, TodoWrite, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git grep:*), Bash(git ls-files:*), Bash(grep:*), Bash(wc:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(ls:*), Bash(find:*)
+allowed-tools: Read, Edit, Write, Grep, Glob, AskUserQuestion, TodoWrite, Agent, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git grep:*), Bash(git ls-files:*), Bash(grep:*), Bash(wc:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(ls:*), Bash(find:*)
 ---
 
 Take a specification through a **final pass before implementation**: find every ambiguity,
@@ -47,12 +47,74 @@ gh api "repos/<owner>/<repo>/issues/<n>/comments" \
 current user, which is the spec only until someone replies — after that it silently edits the wrong
 comment, and the spec is left untouched while the report says it was fixed.
 
-If `--review-only` appears in the arguments, run Phases 1 and 2 and stop — report, change nothing.
+If `--review-only` appears in the arguments, have one fresh reader do Phases 1 and 2 and stop —
+report, change nothing. Where "Who reads" has you read the spec yourself, do Phases 1 and 2 only.
 
 Read the **entire** target before writing a single finding. Also read whatever the spec cites as
 authority (referenced designs, schemas, ADRs, the repo's `CLAUDE.md` / `AGENTS.md`) when a finding
 depends on it. Do not review from a skim, and do not review from memory of this conversation — the
 document has to stand alone for a reader who wasn't here.
+
+---
+
+# Who reads
+
+Phases 1 and 2 are done by a **fresh reader**: a subagent that has the spec, the checkout and
+this file, and nothing of the conversation that produced the spec. The session that wrote a spec
+cannot unsee what it meant. A reader who was not there can only read what is written, which is
+all a racer will have.
+
+Start one with the Agent tool, a new one for every read: never one continued from an earlier
+read, and never a fork of this session, which would carry the conversation. Give it this prompt
+with each `<…>` filled in, and nothing added:
+
+```
+You are a fresh reader of a specification. You have not seen the conversation that produced
+it. Review it as someone who must build it without asking anyone.
+
+Checkout: <absolute path of the checkout>. Change nothing in it and nothing on the tracker:
+edit, create and delete no tracked file, commit nothing, and post, edit or close nothing.
+Scratch (a clone, a probe file) goes only under <that path>/.pitcall/spec-review/.
+The spec: <the command that prints it: the comment by its id>. Read the issue's body and its
+other comments too.
+Method: read ${CLAUDE_PLUGIN_ROOT}/commands/spec-review.md and carry out its Phase 1 and
+Phase 2 exactly as written. Do not do Phases 3 to 6: ask nobody, fix nothing, start no reader
+of your own. Sort every finding into MECHANICAL or DECISION as that file defines them.
+Already considered, do not raise again: <each finding an earlier read raised and the session
+declined, with its reason; or "nothing">.
+Report: first one line, `buildable` or `not buildable`, as that file defines it under "Who
+reads". Then each finding with its bucket, its category, the exact text
+quoted with its heading, the concrete way it goes wrong, and the command and output behind
+any claim about the repository. Every Phase 2 command you ran with what it returned, the
+ones that agreed included. What you could not check.
+```
+
+Never tell the reader what you think of the spec, what you expect it to find, or what the
+conversation decided. A reader handed your conclusion returns it confirmed.
+
+A spec is **buildable** when check 7 found no file it does not name, check 8 left no question,
+and nothing would stop or mislead whoever builds it: every file, name and passage the spec tells
+them to change is there as the spec says, and every command it tells them to run gives what the
+spec says. Whatever else the reader found is still a finding and is still listed. A place check 7
+found inside a file the spec already changes is one of those: it is fixed without another read.
+
+What comes back is a report, and a reader can be wrong. Check a finding before you act on it: a
+command's output settles one that rests on it. Decline one only on evidence that refutes it. It
+goes under `## Not fixed` with that evidence, and onto the next reader's "already considered"
+list. A DECISION finding you decline is still shown to your human partner, with your reason.
+
+- **The reader fails or returns no report** → that was not a read. Start another, once. If that
+  one fails too, read the spec yourself, as the next line says.
+- **This session has no Agent tool** → read it yourself: do Phases 1 and 2 once, take what you
+  find through Phases 3 to 5, and say in the verdict line that no fresh reader read this spec.
+  Phase 6 does not apply.
+- **The green-flag path** → start no reader. The session that runs the gate did not write the
+  body, so it is the fresh reader: do Phases 1 and 2 yourself, once. Phase 6 does not apply.
+- Run `git status --short`, `git rev-parse HEAD` and `git branch --show-current` before each
+  read and again after it. A difference the reader left is told to your human partner, never
+  silently kept or reverted.
+- Remove `.pitcall/spec-review/` after each read, before the next reader starts: a later reader
+  must not find an earlier one's scratch.
 
 ---
 
@@ -162,6 +224,16 @@ not what catches these.
    and move on. An instance reads as the whole problem to whoever reported it: the report came
    from one place, and the sibling sits in a file nobody opened.
 
+7. **Name every place the change reaches.** For each name, key, verb, file, message or rule the
+   spec adds or changes, search for where its siblings are listed or described:
+   `git grep -n '<sibling>'` across docs, tests, the config reference, command and skill files and
+   docstrings, with a place the spec already names as the control. A hit the spec's changes do
+   not cover is a finding, in a file they name or in one they do not. A spec lists the files its
+   author had open; the list that also needs the new name is in one nobody opened.
+
+8. **Plan it.** Write down every question you would have to ask someone before you could plan the
+   build, each with the text that leaves it open. Every one is a finding.
+
 Findings here sort into the same two buckets as Phase 1. There is no third:
 
 - A **measurement that contradicts the spec** is MECHANICAL — the tree is the authority. Correct the
@@ -182,6 +254,11 @@ Findings here sort into the same two buckets as Phase 1. There is no third:
 - A **defect spec that does not state its class**, when the search found no member it leaves
   out, is MECHANICAL: add the class sentence and the search that found the set where the spec
   states its problem.
+- A **place the change reaches that the spec does not name** is MECHANICAL when what changes
+  there follows from the spec, such as a list that gains the new name: add it to the spec's
+  changes. When it does not follow, it is a DECISION.
+- A **planner's question** the spec answers somewhere else is MECHANICAL: say it where it is
+  needed. One the spec answers nowhere is a DECISION.
 
 Why a reading pass cannot substitute for this. Each of the following shipped in a reviewed spec:
 
@@ -203,7 +280,7 @@ above are earlier and cheaper than either.
 
 # Phase 3 — Ask (only for DECISION findings)
 
-Ask the user about the DECISION findings **in one batch**, before touching the file. Use
+Ask the user about a read's DECISION findings **in one batch**, before touching the file. Use
 `AskUserQuestion` where the choice is between concrete options — give the real options with their
 consequence, not "what should we do?". Cluster related decisions into one question when they share
 an answer. Do not ask about MECHANICAL findings; do not ask permission to fix them.
@@ -255,6 +332,8 @@ Edit the spec in place. Rules:
   names a version, so an edit after approval has to re-open that gate. Leaving the version alone
   silently transfers an approval onto text nobody approved — the failure state sitting exactly where
   the safe state should be.
+  Within one run of this command the version is bumped once, by its first edit: nobody approved
+  anything between two reads.
   A green-flag issue body carries no `**Version:**` header — it was never approved at a version,
   because it was never put to a human. Nothing to bump there; leave the body's own headings alone.
 - **Only the spec.** Do not write code, do not change other docs, do not touch any other comment or
@@ -292,6 +371,26 @@ Fix what this pass turns up before reporting. Do not report completion on an unv
 
 ---
 
+# Phase 6 — Read again, while the spec cannot be built yet
+
+What Phases 4 and 5 wrote is text no fresh reader has seen. Whether it needs another read depends
+on what the last reader said.
+
+- **`buildable`** → stop. What that read found went through Phases 3 to 5, and the result goes to
+  your human partner with the approval question, not to another reader.
+- **`not buildable`**, from the first read of this run → after Phase 5, start one more fresh
+  reader on the spec as it now stands, and take what it finds through Phases 3 to 5 again.
+- **Stop after two reads** in one run of this command, whatever the second said. If it said
+  `not buildable`, its findings still go through Phases 3 to 5, the verdict is `still blocked`,
+  and the report says that the spec as it now stands has not been read.
+- **Your human partner left a decision open** in Phase 3 → start no further reader: it would
+  only meet the same question. The verdict is `clean except N open decisions`, unless the
+  second read said `not buildable`: then it is `still blocked`, and `## Left open` lists the
+  decision all the same.
+- Your human partner may always ask for one more read: run the command again.
+
+---
+
 # Output
 
 Report to the user (not into the document):
@@ -304,6 +403,11 @@ Report to the user (not into the document):
 One line each, worst first:
 **[ambiguity|redundancy|inconsistency|gap|clarity]** § <section> — <what was wrong> → <what it says now>
 
+## Reads (N)
+One line per fresh read, in order: `read <k>: <buildable | not buildable>, <n> findings: <f> fixed,
+<d> decisions, <x> declined`, then whether the spec was edited after the last read. A run with no
+fresh reader says so here.
+
 ## Checked (N)
 Every Phase 2 command, including the ones that agreed — the agreements are what show the phase ran.
 One line each: `<command>` → <what it returned>; spec said <what>.
@@ -313,10 +417,12 @@ Only decisions the user declined to settle, now marked **OPEN:** in the doc.
 One line each: the question, and what it blocks.
 
 ## Not fixed (N)
-Findings deliberately left alone — out of scope, or the fix belongs in a different document.
-One line each with the reason and where it belongs.
+Findings deliberately left alone — out of scope, the fix belongs in a different document, or a
+reader's finding you declined on evidence. One line each with the reason and where it belongs, or
+with the evidence that refutes it.
 ```
 
-Omit any section that is empty — except `## Checked`: a clean verdict with nothing under it is
-indistinguishable from a verdict nobody checked. If the spec was already clean, say so in two
-lines, keep `## Checked`, and stop — do not edit a document that did not need editing.
+Omit any section that is empty — except `## Reads` and `## Checked`: a clean verdict with nothing
+under them is indistinguishable from a verdict nobody checked. If the spec was already clean, say
+so in two lines, keep `## Reads` and `## Checked`, and stop — do not edit a document that did not
+need editing.

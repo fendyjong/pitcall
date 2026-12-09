@@ -315,7 +315,7 @@ your path and complete them in order.
 5. **Present design** — in sections scaled to their complexity, get user approval after each section
 6. **Create the isolated workspace** — the spec is a comment rather than a file, but the plan that follows it is a file; make (or confirm) the worktree before handing off. See Create the Workspace below.
 7. **Write the spec** — post it as a comment on the work issue, marked `# Spec:` and carrying a `**Version:**` header
-8. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below)
+8. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below), then `/pitcall:spec-review <issue>`, where a fresh reader reads it
 9. **User reviews the spec** — ask user to review the spec comment before proceeding
 10. **Transition to implementation** — invoke pitcall:race, which writes the implementation plan from the approved spec and executes it
 
@@ -670,21 +670,22 @@ implementation starts.
   spanning independent subsystems.
 
 **Spec Self-Review:**
-After posting the spec comment, look at it with fresh eyes:
+After posting the spec comment, read it once yourself:
 
 1. **Placeholder scan:** Any "TBD", "TODO", incomplete sections, or vague requirements? Fix them.
 2. **Internal consistency:** Do any sections contradict each other? Does the architecture match the feature descriptions?
 3. **Scope check:** Is this focused enough for a single implementation plan, or does it need decomposition?
 4. **Ambiguity check:** Could any requirement be interpreted two different ways? If so, pick one and make it explicit.
 
-Fix any issues inline. No need to re-review — just fix and move on.
+Fix any issues inline. Then run `/pitcall:spec-review <issue>`: you wrote the spec, so you
+read what you meant, and that command has a fresh reader read what is written.
 
 **User Review Gate:**
-After the spec review loop passes, ask the user to review the written spec before proceeding:
+After `/pitcall:spec-review` has reported, ask the user to review the written spec before proceeding:
 
 > "Spec posted as a comment on #<issue>: <comment URL>. Please review it and let me know if you want to make any changes before we start writing out the implementation plan."
 
-Wait for the user's response. If they request changes, make them and re-run the spec review loop. Only proceed once the user approves.
+Wait for the user's response. If they request changes, make them and run `/pitcall:spec-review` again. Only proceed once the user approves.
 
 **Implementation:**
 

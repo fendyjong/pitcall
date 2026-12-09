@@ -21,7 +21,8 @@ run its command: the sessions message each other by those names.
 2. The brainstormer first asks whether the issue is too large for one spec. If it is, it
    splits it into sub-issues, and each one is brainstormed with you on its own. Otherwise
    it writes the spec with you as a comment on the issue, runs
-   `/pitcall:spec-review` on it, and asks for your approval. A follow-up whose every
+   `/pitcall:spec-review` on it, where a reader who was not in your conversation reads it,
+   and asks for your approval. A follow-up whose every
    answer already comes from the project description, the circuit or a spec you approved
    it approves itself, marked `approved by the brainstormer (delegated)`.
 3. The brainstormer claims the issue, makes its worktree, and hands the director the

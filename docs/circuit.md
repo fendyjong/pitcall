@@ -50,7 +50,7 @@ It is split so that its cost does not grow with the project.
 |---|---|---|
 | the session writing a spec | the index once; then the sectors the issue touches | per spec |
 | a session about to ask its human how the project should behave | the index; the sector the question is about | before asking |
-| `/pitcall:spec-review` | the index and the sectors the spec's work touches | once per review |
+| `/pitcall:spec-review` | the index and the sectors the spec's work touches | once per read |
 | the race's final review | the index and the sectors the branch's changes touch | once per review |
 | a driver implementing one task | nothing | the spec and the plan carry what it needs |
 
