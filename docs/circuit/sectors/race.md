@@ -34,9 +34,16 @@ format.
   (skills/race/SKILL.md, README.md)
 - The race interrupts only for: a finding with no reproduction that would contradict the
   plan, a genuine design fork, an unresolvable BLOCKED or a validation failure implying the
-  spec is wrong, a plan so broken every path is a guess, the one batched question after final
-  review #1, and a ruling that would weaken an auth, tenancy or secrets check or do something
-  destructive or irreversible. (skills/race/SKILL.md)
+  spec is wrong, a plan so broken every path is a guess, a decision its plan found where the
+  spec does not fit the code, the one batched question after final review #1, and a ruling
+  that would weaken an auth, tenancy or secrets check or do something destructive or
+  irreversible. (skills/race/SKILL.md, #136)
+- While it plans, the race holds the spec against the code it builds on, brought up to date
+  first, once. A mismatch the code settles never stops it: the plan follows the code, says so
+  in its Global Constraints, and the spec is amended to match. One that needs a decision
+  stops the race before the first lap: "1a", on a mismatch the code settles. The plan
+  records that the check ran even when it found nothing, and the ledger copies that:
+  "all A", on when the racer reports. (#136)
 - A reviewer finding backed by a working reproduction is resolved without asking, even against
   the plan's text; a rebuttal needs a demonstration too. Every ruling is a ledger line.
   (skills/race/SKILL.md)
