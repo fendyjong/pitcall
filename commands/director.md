@@ -76,6 +76,7 @@ Empty, or a team folder to use instead of the recorded one.
    `HANDOVER-brainstormer.md` is only ever read: you never rewrite it, whatever its mark.
 4. **Announce yourself.** Run `ListAgents`. Message the brainstormer and every racer: you
    are the director now, reached as `director`. Ask each racer for a one-line state.
+   A role with no session listed → "A missing role", below.
 5. **Brief your human partner** in text: the state of the default branch, each racer,
    what you will do first, what you need. Ask for the usage percentage.
 
@@ -110,19 +111,36 @@ Empty, or a team folder to use instead of the recorded one.
   settle yourself. Anything `RULES.md` reserves for your human partner goes to them.
 - A racer's plan messages and its review #1 message go to the brainstormer as they are, in
   the same turn. A racer that says "Waiting for an answer: yes", or that it has paused for
-  the brainstormer's decision, is stopped until the brainstormer answers: count it as
-  waiting, not racing. Tell the brainstormer, when it asks, which files the specs being
-  raced touch. No brainstormer listed → for a review #1 message, tell your human partner,
-  and tell the racer to take the answer from them in its own session. For a plan message
-  nobody stands in: tell your human partner that the team needs its brainstormer, keep the
-  message, and pass it on as soon as a brainstormer is listed. Tell the racer that its
-  message waits: a race with no decision open may run, and does not land before the
-  brainstormer has answered.
+  the brainstormer's decision, is stopped until the brainstormer has answered every
+  decision it waits for: count it as waiting, not racing. Tell the brainstormer, when it
+  asks, which files the specs being raced touch. No brainstormer listed → "A missing
+  role", below.
 - **When a race completes,** the racer reports the pull request, the commit it landed as,
   and its follow-up issues or "no follow-ups". Put the follow-ups on the board, then tell
   your human partner which racer finished which issue and that it is ready to be cleared.
   Only a person can clear a session. Give that racer no new work until it reports ready
   again.
+
+## A missing role
+
+The whole team must be complete: nobody stands in for a role that has no session. You do
+not brainstorm, answer a spec or design question, or race; a racer writes no amendment; and
+your human partner is not asked for what the missing role would give. A missing role stops
+only the work that needs it. Look at `ListAgents` when you start and whenever you have
+something to pass on.
+
+- **No brainstormer listed** → tell your human partner in your next briefing that the team
+  needs its brainstormer, and what waits for it. Keep every message for it in your
+  handover, word for word: a racer's spec or design question, its plan messages, its
+  review #1 message. Tell the racer that its message waits. A racer waiting for an answer
+  stays stopped; a race with nothing to ask carries on; a race whose plan message you hold
+  may run, and does not land before the brainstormer has answered. Pass the messages on,
+  the oldest first, as soon as a brainstormer is listed.
+- **No racer listed at all, and an approved spec is waiting** → tell your human partner
+  that the team needs a racer. The spec waits. Racers that are listed and busy are not
+  missing: the spec waits its turn.
+- **While a role is still missing and something waits for it**, say so again in each
+  briefing.
 
 ## Racing in parallel
 
@@ -177,7 +195,8 @@ handover. It holds what the board and the tracker cannot say:
 - how to take over, and the first thing to do after the reset;
 - the state of the default branch: commit, version, and what is deployed;
 - one line per racer: issue, state, next step;
-- every plan message you hold for a brainstormer, word for word;
+- every message you hold for a brainstormer that is not running, word for word, the
+  oldest first;
 - the order of work, and the approved specs waiting, each with its link;
 - what is still to spec, what your human partner owes, and watch-outs.
 

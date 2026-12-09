@@ -76,8 +76,7 @@ Empty, or a team folder to use instead of the recorded one.
    `/pitcall:circuit` starts one; do not start it yourself.
 5. **Report to the director** (`SendMessage` to `director`): "brainstormer ready", what is
    waiting for your human partner, and ask which issue is next. The director chooses the
-   order; you work the issue it names. If no director is listed, say so to your human
-   partner and take the order from them.
+   order; you work the issue it names. No director listed → "A missing role", below.
 
 ## Writing a spec
 
@@ -211,6 +210,8 @@ write nothing.
     `Plan: <the mismatch> is a decision; the racer pauses.` The racer starts no further
     lap. Then answer it as one, in an amendment of its own, and post
     `Plan: <the mismatch> is decided: <the answer>; the racer resumes.`
+    Name the mismatch in the same words in both comments: the racer matches each pause to
+    its mismatch by them, and starts a lap again only when no pause is open.
 - **Write the amendment yourself**, in the form `pitcall:race` gives under "The amendment"
   (on a green-flag issue, as its own comment), with two differences. The line under the
   heading reads `_Written by the brainstormer from the racer's plan._`, and each item reads
@@ -261,6 +262,24 @@ ledger, and the report only for the items you have to answer.
 - **In your next briefing**, for each race: its counts, every item you answered yourself
   with its source, and what the findings say about the spec you wrote.
 
+## A missing role
+
+The whole team must be complete: nobody stands in for a role that has no session, and your
+human partner is not asked for what that role would give. A missing role stops only the
+work that needs it.
+
+- **No director listed** → tell your human partner in your next briefing that the team
+  needs its director. Do not ask them for the order of work. The issue you are on carries
+  on, up to its approved spec and steps 1 and 2 of "Handing over an approved spec". When
+  you resume from a handover, so does each piece it lists as already started. Start
+  nothing new from the queue: choosing the next issue, step 3 of the handover and every
+  line you would send the director wait until one is listed. List each approved spec that
+  is not handed over in your handover file. An answer you owe a racer still goes to that
+  racer.
+- **You were the missing one.** A racer's question, plan message or review #1 message that
+  the director held while no brainstormer was running reaches you when you start. Answer
+  them before other work, the oldest first.
+
 ## Budget and handover
 
 The director tells you when the usage meter reaches 90%. From then on keep
@@ -274,11 +293,13 @@ It holds:
 - how your human partner wants to be worked with;
 - what is waiting for them;
 - every racer waiting for an answer to its plan or its review #1, or paused for a decision
-  of yours: the issue, the racer and the paths it sent;
+  of yours: the issue, the racer, the paths it sent and each decision still owed, named
+  by its mismatch;
 - every changed decision that is approved and has not landed: the old reference, the issue
   with the new ruling, and the specs that lost their approval for it;
 - what was approved: issue, spec comment, version, by whom (your human partner, or you
   under delegation), notes;
+- every approved spec that is not handed over because no director was listed;
 - where each unfinished piece stands, and its next step;
 - the queue, and practical notes a newcomer would get wrong.
 

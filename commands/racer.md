@@ -61,7 +61,8 @@ one name cannot be told apart by the director.
    names one.
 4. **Report to the director** (`SendMessage` to `director`): "racer N ready", plus your
    state — either "nothing in hand", or "the handover names #<issue> in <worktree>"
-   with your handover line quoted. Then wait for its instruction.
+   with your handover line quoted. Then wait for its instruction. No director listed
+   (`ListAgents`) → "A missing role", below.
 
 ## The director has full authority over you
 
@@ -108,6 +109,27 @@ one name cannot be told apart by the director.
    left before it lands. From 90% usage only one racer races at a time, so stay paused
    until the director names you.
 
+## A missing role
+
+The whole team must be complete: nobody stands in for a role that has no session. Your
+human partner does not answer in this session what the director or the brainstormer would
+answer, and you never write a spec amendment. What they do answer here is unchanged: rule 3
+of "Racing", a ruling that would weaken a security check or an action that is destructive.
+Run `ListAgents` when you start, just before `race grid` and just before `race finish`.
+
+- **No director listed** → tell your human partner, in this session, that the team needs
+  its director. Take work from nobody else. A race you are running carries on as far as it
+  can without the director, and nothing lands: run neither `race grid` nor `race finish`
+  before a director is listed, and when you stop there, tell your human partner that the
+  race waits for the director. What you would send the director waits too; send it when a
+  director is listed, then carry on. A message for the brainstormer is already in the plan
+  or the ledger. A question, a request for a turn on a shared resource and a report are
+  only in this session.
+- **No brainstormer is running** (the director says so) → the director tells your human
+  partner and holds your message until one runs. A race with nothing to ask carries on.
+  Rule 7 of "The plan goes to the brainstormer" and step 8 of "Review #1 goes to the
+  brainstormer" say what waits.
+
 ## The plan goes to the brainstormer
 
 Planning is the first time the approved spec meets the code line by line, and
@@ -147,11 +169,14 @@ about such a difference or to amend the spec for it, do this in its place.
    record
    `Ruling: paused after lap <N> — the brainstormer holds <mismatch> to be a decision — <what it costs if wrong>`
    (`<N>` is 0 before the first lap). Tell the director in one line that you have paused
-   for the brainstormer's decision, and wait.
+   for the brainstormer's decision, and wait. A pause belongs to its mismatch: write
+   `<mismatch>` in the words of the brainstormer's comment, and treat a second mismatch
+   it re-sorts meanwhile as a second pause with a line of its own.
 6. **When that decision arrives**, record
-   `Ruling: resumed after lap <N> — <the decision>, amendment <K> (v<V>) — <what it costs if wrong>`
-   below the `paused` line when there is one,
-   replace the `Spec mismatch:` line in the plan with a `Spec decision:` line, correct the
+   `Ruling: resumed after lap <N> — <mismatch> is decided: <the decision>, amendment <K> (v<V>) — <what it costs if wrong>`
+   below the `paused` line of that mismatch when there is one, with `<mismatch>` in the
+   same words. A decision ends only its own pause: start a lap again when none is open.
+   Replace the `Spec mismatch:` line in the plan with a `Spec decision:` line, correct the
    counts in its `Spec check:` line, and change the tasks you have not dispatched to fit
    it, as the race has you amend the plan before a dispatch. For integrated work the
    decision undoes, add tasks in one new lap after the last lap of the plan, run
@@ -171,10 +196,18 @@ about such a difference or to amend the spec for it, do this in its place.
      still waiting, and stop.
    - No ledger and no such line → report "no race ledger in <worktree>" to the director
      and stop, as the race says.
-   - The last comment on the issue that starts `Plan:` ends "the racer pauses.", or the
-     ledger has a `Ruling: paused after lap <N>` line with no
-     `Ruling: resumed after lap <N>` line below it → you are paused. Dispatch nothing,
-     whatever the race's own resume steps find; tell the director, and wait.
+   - A mismatch has a pause when the issue has a comment
+     `Plan: <the mismatch> is a decision; the racer pauses.` or the ledger has a
+     `Ruling: paused after lap <N>` line for it. The pause is closed by a later comment
+     `Plan: <the mismatch> is decided: …; the racer resumes.` for that mismatch, or by a
+     `Ruling: resumed after lap <N>` line for it below the `paused` line. A `resumed` line
+     that names no mismatch, as 0.22.8 wrote it, closes every `paused` line of lap `<N>`
+     above it. A pause the comment closes and the ledger does not → the comment is the
+     decision: do rule 6 now. A pause and a `decided` comment you cannot match by their
+     words → ask the brainstormer, through the director, which pause the comment closes,
+     and do rule 6 with the answer; until then that pause is open. Any pause open → you
+     are paused. Dispatch nothing, whatever the race's own resume steps find; tell the
+     director, and wait.
 
 ## Review #1 goes to the brainstormer
 
@@ -217,8 +250,10 @@ the spec, do this in its place. The rest of the Final Review stands as written.
 7. **A blocked third review, or a rebased branch**, where the race says to stop and ask:
    send it to the director for the brainstormer, and wait. Restarting the review chain is
    your human partner's call, and the answer quotes them.
-8. **No brainstormer is running** (the director says so) → your human partner answers in
-   this session, and the race's own text applies, its amendment included.
+8. **No brainstormer is running** (the director says so) → nobody stands in for it: your
+   human partner does not answer in this session, and you write no amendment. The director
+   tells them that the team needs its brainstormer, and holds your message until one runs.
+   "Waiting for an answer: yes" → you wait, as step 3 says; so does a message of step 7.
 9. **Resuming with a `Sorting:` line and nothing after it** → you were waiting. Before you
    send the message again, look for the answer: a new amendment on the spec headed
    `_Written by the brainstormer from the racer's review #1._`, or a comment on the issue
