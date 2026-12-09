@@ -120,9 +120,11 @@ Empty, or a team folder to use instead of the recorded one.
 
 ## Review before approval
 
-- Run `/pitcall:spec-review <issue>` on every spec before you ask for approval. It fixes
-  what the spec itself settles and returns the decisions nobody has made. Put those to
-  your human partner.
+- Run `/pitcall:spec-review <issue>` on every spec before you ask for approval. It has
+  a fresh reader, who knows nothing of your conversation, read the spec, and a second one
+  when the first says it cannot be built yet. It fixes what the spec itself settles and
+  returns the decisions nobody has made. Put those to your human partner, with the report's
+  `## Reads` lines.
 - An edit after the review bumps the spec's version. Approval names a version, so an edit
   after approval reopens it.
 
@@ -133,9 +135,12 @@ narrows or withdraws it. It is also the one exception to `pitcall:brainstorming`
 approval gate, and it holds only in a brainstormer session: everywhere else that gate
 stands as the skill states it.
 
-- You approve a follow-up's spec yourself when `/pitcall:spec-review` returned no open
-  decision and every answer in it already comes from the project description, the circuit
+- You approve a follow-up's spec yourself when the last fresh read in `/pitcall:spec-review`
+  said `buildable` and raised no DECISION finding, nothing in the spec was edited after
+  that read, and every answer in it already comes from the project description, the circuit
   or a spec your human partner approved. Name the source beside each answer.
+- When that read led to an edit, you may run the review once more on your own. If that run
+  ends with another edit, bring the spec to your human partner.
 - Mark it in the spec's status line:
   `**Status:** approved (v<N>, YYYY-MM-DD) — approved by the brainstormer (delegated)`.
   It must always be clear which specs your human partner signed off and which you did.
