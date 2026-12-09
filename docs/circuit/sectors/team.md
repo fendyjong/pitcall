@@ -24,6 +24,17 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
   itself only from the project description, the circuit or an approved spec, names the
   source and reports it in its next briefing; anything else, a blocked-issue `ask` and a
   restart of the review chain are the human's. (#120)
+- A racer sorts its plan's mismatches itself, with spec review's two kinds, and the plan
+  reviewer checks each against the code. It sends them to the brainstormer only when there
+  are any, and the brainstormer writes the amendment while the race runs. When the
+  brainstormer holds a mismatch the racer sorted as settled to be a decision, the racer
+  starts no further lap: "all A", on who sorts and on the pause. Integrated work that
+  decision undoes is redone in one extra lap before the first full review: "1A. 2A. 3A".
+  (#136)
+- Nobody stands in for the brainstormer on a racer's plan message. With none running, the
+  director tells the human that the team needs its brainstormer and holds the message: "the
+  whole team must be complete". Such a race may run, and does not land before the message
+  is answered: "1A. 2A. 3A". (#136)
 - A ruling that would weaken a security check, and a destructive action, are asked of the
   human in the racer's own session; a relayed yes is not approval. (#120)
 - The human approves every spec except a follow-up the brainstormer approves under

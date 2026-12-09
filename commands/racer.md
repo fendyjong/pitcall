@@ -108,6 +108,74 @@ one name cannot be told apart by the director.
    left before it lands. From 90% usage only one racer races at a time, so stay paused
    until the director names you.
 
+## The plan goes to the brainstormer
+
+Planning is the first time the approved spec meets the code line by line, and
+`pitcall:race`'s Phase 1 has you list where the two differ (its self-review, check 4). In a
+team the spec belongs to the brainstormer, so where the race says to ask your human partner
+about such a difference or to amend the spec for it, do this in its place.
+
+1. **Nothing found** → send nothing. Start the first lap.
+2. **Any DECISION** → when check 4 is done, or when the plan reviewer reports one, send the
+   director one message for the brainstormer and start no lap:
+
+   > #<issue> plan: <d> decisions, at <sha7>. Plan: <path of the plan>. Waiting for an
+   > answer: yes.
+
+   Send the path, never the decisions: the plan's `Spec decision: … — decided: open`
+   lines hold them. The answer gives each one a decision: replace `open` with it, ending
+   `(brainstormer, from <source>)` or `(owner, YYYY-MM-DD)` as the answer says, and finish
+   the plan.
+3. **Any mismatch the code settles** → once `qualifying` passes, send the director one
+   message for the brainstormer, and start the first lap without waiting:
+
+   > #<issue> plan: <m> spec mismatches the code settles, at <sha7>. Plan: <path of the
+   > plan>. Waiting for an answer: no.
+
+   Send the path, never the mismatches: the plan's Global Constraints hold them. Send it
+   whether or not rule 2 applied. In both messages `<sha7>` is the commit in the plan's
+   `Spec check:` line.
+4. **You never edit the spec.** The brainstormer writes the amendment for both kinds and
+   tells you its number and version. Write no `Amendment` line in the ledger for it: that
+   line marks the sweep's amendment. Before you send a plan message, look on the spec: an
+   amendment headed `_Written by the brainstormer from the racer's plan._` that already
+   holds its lines is its answer, and the message is not sent again.
+5. **The brainstormer may answer that a mismatch you sorted as settled by the code is a
+   decision.** It tells you directly and posts the same as a comment on the issue. From
+   then on start no lap: finish and integrate a lap that is running, and if every lap has
+   integrated, stop where you are and do not run `race grid`. When the ledger exists,
+   record
+   `Ruling: paused after lap <N> — the brainstormer holds <mismatch> to be a decision — <what it costs if wrong>`
+   (`<N>` is 0 before the first lap). Tell the director in one line that you have paused
+   for the brainstormer's decision, and wait.
+6. **When that decision arrives**, record
+   `Ruling: resumed after lap <N> — <the decision>, amendment <K> (v<V>) — <what it costs if wrong>`
+   below the `paused` line when there is one,
+   replace the `Spec mismatch:` line in the plan with a `Spec decision:` line, correct the
+   counts in its `Spec check:` line, and change the tasks you have not dispatched to fit
+   it, as the race has you amend the plan before a dispatch. For integrated work the
+   decision undoes, add tasks in one new lap after the last lap of the plan, run
+   `qualifying` again, and race that lap before the final review. Once the ledger has a
+   `Final review #1:` line, rule 5 of "Racing" applies instead: the decision folds into
+   the sweep or becomes a follow-up issue.
+7. **No brainstormer is running** (the director says so) → nobody stands in for it, and
+   you write no amendment. The director tells your human partner that the team needs its
+   brainstormer, and holds your message until one runs. A mismatch the code settles does
+   not stop you: race on, and do not run `race grid` before the message is answered. A
+   decision waits: start no lap.
+8. **Resuming.** Before you dispatch a lap, or report "no race ledger in <worktree>", read
+   the plan, the issue's comments and the spec's amendments.
+   - No ledger, and the plan holds a `decided: open` line → you were waiting. An amendment
+     headed `_Written by the brainstormer from the racer's plan._` that answers it → write
+     the answer into the plan and carry on planning. None → tell the director you are
+     still waiting, and stop.
+   - No ledger and no such line → report "no race ledger in <worktree>" to the director
+     and stop, as the race says.
+   - The last comment on the issue that starts `Plan:` ends "the racer pauses.", or the
+     ledger has a `Ruling: paused after lap <N>` line with no
+     `Ruling: resumed after lap <N>` line below it → you are paused. Dispatch nothing,
+     whatever the race's own resume steps find; tell the director, and wait.
+
 ## Review #1 goes to the brainstormer
 
 In a team the spec belongs to the brainstormer, and your human partner works with it, not
@@ -152,8 +220,9 @@ the spec, do this in its place. The rest of the Final Review stands as written.
 8. **No brainstormer is running** (the director says so) → your human partner answers in
    this session, and the race's own text applies, its amendment included.
 9. **Resuming with a `Sorting:` line and nothing after it** → you were waiting. Before you
-   send the message again, look for the answer: a new amendment on the spec, or a comment
-   on the issue after the sorting.
+   send the message again, look for the answer: a new amendment on the spec headed
+   `_Written by the brainstormer from the racer's review #1._`, or a comment on the issue
+   after the sorting.
 
 ## When the race completes
 
