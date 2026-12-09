@@ -19,11 +19,26 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
 - From a race's review #1 on, the racer repairs alone only what its branch broke. Every
   `sweep` and `ask` item waits for the brainstormer's answer, and the racer sends its sorted
   list as the paths of its ledger and report: "1A". (#120)
-- The brainstormer writes a race's spec amendment; a racer writes one only when no
-  brainstormer is running and the human answers it directly. The brainstormer answers an item
-  itself only from the project description, the circuit or an approved spec, names the
-  source and reports it in its next briefing; anything else, a blocked-issue `ask` and a
-  restart of the review chain are the human's. (#120)
+- In a team only the brainstormer writes a race's spec amendment: "3A", on the stand-ins.
+  (#138)
+- The brainstormer answers an item itself only from the project description, the circuit or
+  an approved spec, names the source and reports it in its next briefing; anything else, a
+  blocked-issue `ask` and a restart of the review chain are the human's. (#120)
+- The whole team must be complete: nobody stands in for a role that has no session, and the
+  human is not asked for what that role would give. A missing role stops only the work that
+  needs it, and the session that notices tells the human which role to start: "3A", on the
+  stand-ins. (#138)
+- A team is short of a racer only when an approved spec waits and no racer is listed at
+  all: "1A", on a missing racer. (#138)
+- A racer's pause for a mismatch the brainstormer sorted again is matched to that mismatch,
+  never to a lap number: "2A", on the pause. The brainstormer's comment that decides it
+  closes the pause, also when the ledger does not say so: "2A", on a stuck pause. (#138)
+- With no director listed a race runs on and does not land: "1A", on a race with no
+  director. The racer looks for the director just before `race grid` and just before
+  `race finish`: "1A", on when a racer looks. (#138)
+- With no director listed the brainstormer carries on what is already started and starts
+  nothing new: "5A". Only the director says again in each briefing that a role is
+  missing: "4B". (#138)
 - A racer sorts its plan's mismatches itself, with spec review's two kinds, and the plan
   reviewer checks each against the code. It sends them to the brainstormer only when there
   are any, and the brainstormer writes the amendment while the race runs. When the

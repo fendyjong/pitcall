@@ -66,6 +66,17 @@ claude --plugin-dir ./pitcall
 
 That loads the checkout for one session only.
 
+### Upgrading to 0.22.9
+
+The whole team must be complete: nobody stands in for a role that has no session. With no
+brainstormer running you no longer answer a racer's first whole-branch review in the
+racer's session, and the racer no longer writes the spec amendment. With no director the
+brainstormer no longer asks you for the order of work, and a race opens no pull request
+and merges nothing. The session that notices tells you which role to start, and only the
+work that needs it waits. Restart the director, the
+brainstormer and every racer together after updating (`/clear`, then the role command), so
+all of them follow the same rule.
+
 ### Upgrading to 0.22.8
 
 A race now holds the spec against the code while it plans. Where the code settles a

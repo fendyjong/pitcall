@@ -51,6 +51,21 @@ You approve every spec except a delegated follow-up, and each of those is named 
 the next briefing. Everything after the spec runs without asking you, except what your
 `RULES.md` reserves for you. Your `RULES.md` can narrow the delegation or withdraw it.
 
+**The whole team must be complete.** Nobody stands in for a role that has no session: no
+session does another role's work, and you are not asked for the answer the missing role
+would give. A missing role stops only the work that needs it, and the session that notices
+tells you which role to start.
+
+| Missing | Waits | Carries on |
+|---|---|---|
+| the brainstormer | a racer's question, plan message or first whole-branch review that needs an answer (the director holds each and passes it on); every new spec | a race with nothing to ask |
+| the director | handing an approved spec over, choosing the next issue, anything a racer would send it, a race's pull request and its merge | the spec being written; a race, up to its pull request |
+| every racer | an approved spec | brainstorming |
+
+Two things are still asked of you in a racer's own session: a ruling that would weaken a
+security check, and a destructive action. A project that wants a stand-in says so in its
+`RULES.md`.
+
 When the work drifts (off track, sidetracked, or no longer serving the project's vision or
 goal), the brainstormer brainstorms it with you before anything else is specified in that
 direction. The director reports drift it sees and does not correct course itself.
