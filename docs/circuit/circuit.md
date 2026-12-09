@@ -88,8 +88,8 @@ describes itself in its own config. (README.md)
 ## How it is built
 
 - `skills/`: the three skills, `brainstorming` (idea to approved spec), `race` (approved
-  spec to merged PR) and `prototype` (pages a human looks at), each with its prompts,
-  scripts or templates.
+  spec to merged PR) and `prototype` (pages a human looks at); `race` and `prototype` come
+  with their prompts, scripts or templates.
 - `commands/`: the slash commands — setup, spec-review, circuit, garage,
   and the three team roles.
 - `scripts/`: the stdlib CLIs a person or a skill runs (claims and filing, pit lane, team

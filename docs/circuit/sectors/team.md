@@ -70,6 +70,21 @@ they work from. Read when work touches `commands/director.md`, `commands/brainst
   approved, so they land with the work and not before it. (docs/circuit.md)
 - Spec review never fixes a contradiction with the circuit mechanically; only a person says
   whether the spec is wrong or the ruling is changing. (docs/circuit.md)
+- Spec review's finding is done by a fresh reader: a subagent given the spec, the checkout and
+  the command, never the conversation that produced the spec: "1a", on where the reader
+  sits. It is never told what the session expects it to find. (#132)
+- A second reader reads only when the first said the spec cannot be built yet, and a run has
+  two reads at most: "A", on how many reads, lowered from three by "5B". What a `buildable`
+  read found is fixed or asked without another read. (#132)
+- A spec is buildable when the builder has no question to ask, the spec misses no file and
+  nothing would stop or mislead the build: "1a", on what buildable means. A place missed
+  inside a file the spec already changes is fixed without another read: "1-4 all A". (#132)
+- The brainstormer approves a follow-up under delegation only when a fresh reader read the
+  spec as it stands and said `buildable`: "3a". After an edit it may run the review once more
+  on its own; if that run also ends with an edit, the spec goes to the human: "all A". A
+  review no fresh reader did never counts. (#132)
+- On the green-flag path the session that runs the gate is the reader, and no subagent is
+  started: "2a". (#132)
 - Spec review asks of a spec that fixes a defect what the class is, and searches for its
   other members. A member the spec leaves out is a decision for a person: the review neither
   widens the spec nor drops the member unlisted. (#50)
