@@ -108,11 +108,16 @@ Empty, or a team folder to use instead of the recorded one.
   you decide who lands first when two branches compete.
 - A spec or design question from a racer goes to the brainstormer. A process question you
   settle yourself. Anything `RULES.md` reserves for your human partner goes to them.
-- A racer's review #1 message goes to the brainstormer as it is, in the same turn. A racer
-  that says "Waiting for an answer: yes" is stopped until the brainstormer answers: count
-  it as waiting, not racing. Tell the brainstormer, when it asks, which files the specs
-  being raced touch. No brainstormer listed → tell your human partner, and tell the racer
-  to take the answer from them in its own session.
+- A racer's plan messages and its review #1 message go to the brainstormer as they are, in
+  the same turn. A racer that says "Waiting for an answer: yes", or that it has paused for
+  the brainstormer's decision, is stopped until the brainstormer answers: count it as
+  waiting, not racing. Tell the brainstormer, when it asks, which files the specs being
+  raced touch. No brainstormer listed → for a review #1 message, tell your human partner,
+  and tell the racer to take the answer from them in its own session. For a plan message
+  nobody stands in: tell your human partner that the team needs its brainstormer, keep the
+  message, and pass it on as soon as a brainstormer is listed. Tell the racer that its
+  message waits: a race with no decision open may run, and does not land before the
+  brainstormer has answered.
 - **When a race completes,** the racer reports the pull request, the commit it landed as,
   and its follow-up issues or "no follow-ups". Put the follow-ups on the board, then tell
   your human partner which racer finished which issue and that it is ready to be cleared.
@@ -172,6 +177,7 @@ handover. It holds what the board and the tracker cannot say:
 - how to take over, and the first thing to do after the reset;
 - the state of the default branch: commit, version, and what is deployed;
 - one line per racer: issue, state, next step;
+- every plan message you hold for a brainstormer, word for word;
 - the order of work, and the approved specs waiting, each with its link;
 - what is still to spec, what your human partner owes, and watch-outs.
 

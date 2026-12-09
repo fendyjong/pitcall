@@ -171,9 +171,9 @@ settled under delegation.
    partner, or you under delegation), the worktree and branch, what it depends on, and
    anything the racer must know, including what `RULES.md` asks for.
 4. From then on the director manages it: which racer takes it, when and alongside what.
-   You do not assign it, plan its parallel work or follow its race; you answer its review #1
-   when the racer sends it ("A racer's review #1", below). Go back to brainstorming with your
-   human partner.
+   You do not assign it, plan its parallel work or follow its race; you answer its plan
+   messages and its review #1 when the racer sends them ("A racer's plan" and "A racer's
+   review #1", below). Go back to brainstorming with your human partner.
 
 ## While specs are being raced
 
@@ -184,6 +184,45 @@ settled under delegation.
   your human partner changed a ruling it rests on.
 - Every follow-up becomes an issue: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/file.py`.
   Send its number to the director once the command has printed it, never before.
+
+### A racer's plan
+
+Planning is the first time your spec meets the code line by line. A racer whose plan found
+a difference sends you, through the director, one or both of two messages, each with the
+path of its plan and the commit the plan was written against. A racer that found none
+sends nothing. The plan is in the racer's worktree, the one you handed over: read there,
+write nothing.
+
+- **"Waiting for an answer: yes"** → the racer has started no lap, so this comes before
+  other work. The plan's `Spec decision: … — decided: open` lines are the decisions.
+  Answer each as you answer an `ask` item of a review #1, below: yourself only when the
+  answer already comes from the project description, the circuit or a spec your human
+  partner approved, naming the source; otherwise bring it to your human partner and quote
+  their words.
+- **"Waiting for an answer: no"** → the race is running on the racer's own sorting, so
+  check it before other work. For each `Spec mismatch:` line in the plan's Global
+  Constraints, read the path it names at the commit the message names:
+  `git -C <the racer's worktree> show <sha7>:<path>`.
+  - The code is as the line says, and the code alone settles the point → the line goes
+    into the amendment, which you write at once.
+  - The code is not as it says, or the line settles a choice the code does not make → it
+    is a decision. Tell the racer at once, directly, and post the same as a comment on the
+    issue, so a restarted racer finds it:
+    `Plan: <the mismatch> is a decision; the racer pauses.` The racer starts no further
+    lap. Then answer it as one, in an amendment of its own, and post
+    `Plan: <the mismatch> is decided: <the answer>; the racer resumes.`
+- **Write the amendment yourself**, in the form `pitcall:race` gives under "The amendment"
+  (on a green-flag issue, as its own comment), with two differences. The line under the
+  heading reads `_Written by the brainstormer from the racer's plan._`, and each item reads
+  `- the spec says <what> → <what holds> — decided by: <the code, <path:line> | brainstormer, from <source> | owner, YYYY-MM-DD>`.
+  It bumps the version and leaves the status, as the race says. A message whose lines an
+  amendment already holds was answered: write no second one.
+- **Reply to the racer directly, and send the director one line.** The reply gives each
+  decision and the amendment's number and version.
+- **A plan message the director held** while no brainstormer was running reaches you when
+  you start. Answer it first.
+- **In your next briefing**: the counts, every decision you answered yourself with its
+  source, and what the mismatches say about the spec you wrote.
 
 ### A racer's review #1
 
@@ -234,7 +273,8 @@ It holds:
 
 - how your human partner wants to be worked with;
 - what is waiting for them;
-- every racer waiting for a review #1 answer: the issue, the racer and the two paths;
+- every racer waiting for an answer to its plan or its review #1, or paused for a decision
+  of yours: the issue, the racer and the paths it sent;
 - every changed decision that is approved and has not landed: the old reference, the issue
   with the new ruling, and the specs that lost their approval for it;
 - what was approved: issue, spec comment, version, by whom (your human partner, or you

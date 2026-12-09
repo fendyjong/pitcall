@@ -38,7 +38,12 @@ run its command: the sessions message each other by those names.
    clear another, and a racer cannot clear itself.
 
 A racer's question about the spec goes to the director, who passes it to the brainstormer.
-So does its first whole-branch review. The racer repairs on its own only what its branch
+So do the places where its plan found that the spec does not fit the code, and its first
+whole-branch review. A mismatch the code settles does not stop the race: the plan follows
+the code and the brainstormer amends the spec. One that needs a decision stops the race
+before its first lap. Nobody stands in for the brainstormer here: with none running, the
+director tells you that the team needs one, and such a race does not land before one has
+answered. After that review the racer repairs on its own only what its branch
 broke. Everything else it would fix (the sweep) or ask (a design fork) waits for the
 brainstormer's answer; the brainstormer answers from the approved spec and the circuit,
 brings you what they do not settle, and writes any amendment to the spec itself.

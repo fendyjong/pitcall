@@ -66,6 +66,17 @@ claude --plugin-dir ./pitcall
 
 That loads the checkout for one session only.
 
+### Upgrading to 0.22.8
+
+A race now holds the spec against the code while it plans. Where the code settles a
+difference (a file that moved, a function with another name), the plan follows the code and
+the spec is amended to match. Where a difference needs a decision, the race stops before its
+first lap and asks. In a team the racer sends both kinds to the brainstormer, who writes the
+amendment. Nobody stands in for a brainstormer that is not running: the director asks you
+for one, and such a race does not land before its plan message is answered. Restart the
+director, the brainstormer and every racer together after updating (`/clear`, then the role
+command), so all of them follow the same rule.
+
 ### Upgrading to 0.22.3
 
 A brainstorming session now looks for an earlier decision before it asks you: in the circuit,

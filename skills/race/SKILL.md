@@ -154,7 +154,10 @@ include this section.]
 **Global Constraints is not optional furniture.** It is the block copied
 verbatim into every reviewer dispatch as its attention lens (Reviewing a task,
 Phase 2). A plan without one leaves every reviewer judging against process
-rules alone, with nothing from this project's spec.
+rules alone, with nothing from this project's spec. It also holds the lines
+that the check of the spec against the code writes (Self-review, check 4):
+`Spec check:`, `Spec mismatch:` and `Spec decision:`. They tell every reviewer
+where the plan follows the code and not the spec.
 
 **Task structure:**
 
@@ -345,7 +348,7 @@ with the code; other files still reference the symbol and are not in the set.
 ### Self-review, then validate
 
 **Run this checklist yourself.** It is not a subagent dispatch — you wrote the
-plan, and these three checks need the spec beside it:
+plan, and these four checks need the spec beside it:
 
 1. **Spec coverage.** Skim each section and requirement in the spec. Can you
    point to a task that implements it? List any gaps, and add the task.
@@ -354,6 +357,40 @@ plan, and these three checks need the spec beside it:
 3. **Type consistency.** Do the types, signatures, and property names used in
    later tasks match what earlier tasks defined? A function called
    `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
+4. **The spec against the code.** The plan is the first time the approved spec
+   meets the code line by line, and a spec that every review passed can still
+   be wrong there. The code is what the race builds on, as it is now. In the
+   worktree of the issue's claimed branch, run `git fetch`, and when
+   `origin/<default-branch>` is not an ancestor of `HEAD`, merge it in, never
+   rebase; the worktree is then the code. With no such worktree yet, the code is
+   `origin/<default-branch>` after a `git fetch`, read with
+   `git show origin/<default-branch>:<path>`, never the checkout you stand in.
+   Look there for every path, name, signature, command and number the spec
+   states about the code, and for every case the code has that the spec does
+   not cover. Sort each place where the two differ as `/pitcall:spec-review`
+   sorts a finding:
+   - **MECHANICAL** — the code settles it: a file that moved, a function with
+     another name, a count that is off. Plan against the code, and add one
+     line to the plan's Global Constraints:
+     `Spec mismatch: the spec says <what>; the code has <what> (<path:line>); the plan follows the code.`
+     The race does not stop for it.
+   - **DECISION** — the code does not settle it: the design cannot work as
+     written, or a case is open and there is more than one way to close it.
+     It is not yours to rule. Add one line each to the Global Constraints:
+     `Spec decision: <what the spec left open or got wrong> — decided: open`
+     Then stop planning and ask (Automation boundary, "Interrupt and ask"),
+     every decision in one message. When the answer comes, replace `open` with
+     `<the answer> (<owner, YYYY-MM-DD>)` and plan from it. A plan that holds
+     a `decided: open` line is not finished: never start Phase 2 with one.
+
+   When unsure which, it is a DECISION. Then add
+   `Spec check: <m> mismatches the code settles, <d> decisions, at <sha7>` to
+   the Global Constraints, when both counts are 0 too: it is the record that
+   this check ran. `<sha7>` is the commit of the code you looked at. Keep the
+   counts true when a line is added or sorted again later.
+
+   This check runs once, on the plan of the spec. It is not part of the
+   self-review of a sweep (Final Review, "The sweep laps").
 
 Fix what you find inline; there is no need to re-review your own fixes.
 
@@ -362,13 +399,31 @@ standard-or-better model, pointed at the plan and the spec. It reads the plan
 as a driver would and answers one question: could an engineer follow this
 without getting stuck? Its calibration is deliberately loose — it flags only
 what would cause real problems during implementation — so an Issues Found
-verdict is worth acting on rather than arguing with. Fix what it raises, then:
+verdict is worth acting on rather than arguing with. Give it the code check 4
+looked at as `[CODE]`: it opens the path each `Spec mismatch:` line names
+there, and a line it reports as not settled by the code is a DECISION, handled
+as check 4 says. Fix what it raises, then:
 
 **Validate:** `scripts/qualifying PLAN_FILE` (script paths here and
 in Phase 2 are relative to this skill's own directory, wherever the plugin is
 installed). Fix the plan and re-run until it exits 0 — the printed problems
 name the exact rule and tasks involved. A plan that fails validation is not
 executable; do not proceed to Phase 2 with it.
+
+**Then amend the spec for what check 4 found**, once `qualifying` passes and
+before the first lap, in the form Final Review gives under "The amendment",
+with two differences. The line under the heading reads
+`_Written by the race controller while planning; not reviewed before it ran._`,
+and each item reads
+`- the spec says <what> → <what holds> — decided by: <the code, <path:line> | owner, YYYY-MM-DD>`,
+one for each `Spec mismatch:` and each `Spec decision:` line. Neither kind of
+line → no amendment. Look on the spec first: an amendment that already holds
+these items was written by a run that stopped before its ledger began, and no
+second one is written. Write no `Amendment <K>: written` line in the ledger
+for it: that line marks the sweep's amendment, and a resumed run reads it.
+**A racer in a team** (`/pitcall:racer`) does not ask its human partner and
+does not write this amendment; that command's "The plan goes to the
+brainstormer" says what it does in their place.
 
 ## Phase 2 — Execute
 
@@ -445,7 +500,16 @@ the plan branch, ready for Final Review.
    a todo per task. **If the plan names a Spec, read that too:** the spec is
    the authority the plan argues from, and conflicts inside the plan resolve
    against it. A plan with no reachable spec gets a ledger note saying so —
-   rulings made without one are provisional.
+   rulings made without one are provisional. One exception to that authority:
+   on the point of a `Spec mismatch:` or `Spec decision:` line in the Global
+   Constraints the plan holds, because the spec's amendment may not be
+   written yet.
+   Then write the ledger's first line after its header: the plan's
+   `Spec check:` line, copied. A plan that has none was not held against the
+   code, or has no spec: write
+   `Spec check: not run — the plan has no record of it` in its place. After
+   it, write one `Ruling:` line for each `Spec mismatch:` and each
+   `Spec decision:` line in the Global Constraints.
 6. **Scan the plan for conflicts before dispatching anything**, writing down
    what you checked as you check it:
 
@@ -743,7 +807,8 @@ starts:
   does not hold, is treated as `introduced` — and then it does enter the loop.
 - **A finding labelled plan-mandated** — or any finding that conflicts with
   what the plan's text requires — is yours to rule on: weigh the finding
-  against the plan text, decide with the spec as the binding authority, and
+  against the plan text, decide with the spec as the binding authority (a
+  `Spec mismatch:` or `Spec decision:` line of the plan holds on its point), and
   ledger the ruling before acting on it. Do not dismiss a finding because the
   plan mandates it, and do not dispatch a fix that contradicts the plan without
   a recorded ruling.
@@ -891,6 +956,10 @@ progress.
 Every ruling is a ledger line, written as
 `Ruling: <what you decided> — <why> — <what it costs if wrong>`.
 
+The `Spec check:` line is copied from the plan once, when the ledger starts
+(Phase 2, Setup, step 5). `scripts/race-ledger` does not parse it: nothing
+reads it but a person.
+
 **The sweep's lines** (Final Review, below) are anchored at the start of the line and read by
 `scripts/race-ledger`, the one parser of these formats — the example below is fed through it by
 the test suite, so a format changed here and not there fails a test rather than a run:
@@ -1023,7 +1092,9 @@ corrupts the ledger permanently:
 other worktrees. One ledger there: that is the race; resume it through steps 0–5, which find its
 phase (an open lap, Final Review or the sweep). It is not filtered on an open lap: `race
 pack-down` deletes the workspace, so a ledger still present belongs to an unfinished race. None:
-report "no race ledger in <worktree>" and stop — never fall back to the scan below. More than
+report "no race ledger in <worktree>" and stop — never fall back to the scan below; a racer
+first looks for a plan answer, as `/pitcall:racer` says under "The plan goes to the
+brainstormer", rule 8. More than
 one: stop and ask which, as the scan does; a racer asks its director. With no worktree given, the
 scan below is unchanged.
 
@@ -1164,7 +1235,8 @@ spend your human partner's attention and buy nothing — they asked for the plan
 to be executed, so execute it. A running plan does not wait on a human:
 conflicts, ambiguities, plan defects, a cap you would have asked to exceed —
 decide them. The spec is the binding authority, the plan is its argument, and
-your judgment settles what neither answers. **Record every decision in the
+your judgment settles what neither answers; on the point of a `Spec mismatch:`
+or `Spec decision:` line the plan holds until the spec is amended. **Record every decision in the
 ledger** and keep going. A wrong ruling costs rework your human partner can see
 and undo; a session parked on a question costs their whole day and buys nothing.
 
@@ -1186,6 +1258,9 @@ and undo; a session parked on a question costs their whole day and buys nothing.
 - A genuine design fork — two defensible resolutions with materially different outcomes.
 - A BLOCKED the controller cannot resolve, or a validation failure implying the spec is wrong.
 - A plan so broken that every path forward is a guess.
+- A **DECISION** that Phase 1's check of the spec against the code found
+  (Self-review, check 4): the design cannot work against the code, or a case is
+  open. Ask before the first lap.
 - The **batched question** after review #1 routes the sweep list (Final Review, below): every
   `ask` item in one message, once per run. It is the one planned interrupt.
 - A ruling that would **weaken** an authentication, tenancy, or secrets check, or any action that is
@@ -1336,8 +1411,9 @@ the item's reproduction or failing check, written as the failing test** — a sw
 without the test that would have caught it. `must-fix` items are planned the same way. Items that
 share a file may share a task, if it stays right-sized.
 
-Then the usual self-review, one plan review, and `scripts/qualifying`, whose Rule 8
-refuses a second `## Sweep` section and a sweep task in any lap at or before the last spec lap.
+Then the usual self-review without its check 4, one plan review, and `scripts/qualifying`,
+whose Rule 8 refuses a second `## Sweep` section and a sweep task in any lap at or before the
+last spec lap.
 Append `Sweep plan: laps <A>-<B>`, and run those laps exactly as Phase 2 runs any lap. Write a
 `Fixed:` line as each `sweep` or approved `ask` item's task completes.
 
